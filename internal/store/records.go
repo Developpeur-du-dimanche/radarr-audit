@@ -1,6 +1,9 @@
 package store
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // Snapshot is everything one scan writes, in a single transaction.
 type Snapshot struct {
@@ -134,6 +137,78 @@ type HistoryEvent struct {
 	Quality     Quality
 	Languages   []string
 	Data        map[string]string // lower-case keys, free of secrets
+}
+
+// ActionKind tells how a download was requested.
+type ActionKind string
+
+const (
+	ActionGrab       ActionKind = "grab"        // release chosen by the user
+	ActionAutoSearch ActionKind = "auto_search" // Radarr picks the release, or none
+)
+
+type ActionState string
+
+const (
+	// Active states.
+	StateSending       ActionState = "SENDING"        // request to Radarr in progress
+	StateSearching     ActionState = "SEARCHING"      // automatic search running
+	StateWaiting       ActionState = "WAITING"        // accepted, not in the queue yet
+	StateDownloading   ActionState = "DOWNLOADING"    //
+	StateImporting     ActionState = "IMPORTING"      // downloaded, import or analysis pending
+	StateImportBlocked ActionState = "IMPORT_BLOCKED" // needs the user, in Radarr
+	StateFailedPending ActionState = "FAILED_PENDING" // Radarr is about to give up
+	// Final states.
+	StateImported ActionState = "IMPORTED" // the only success
+	StateFailed   ActionState = "FAILED"
+	StateIgnored  ActionState = "IGNORED" // removed from the queue without import
+	StateNothing  ActionState = "NOTHING" // automatic search without any download
+	StateLost     ActionState = "LOST"    // Radarr no longer mentions it
+)
+
+var finalStates = []ActionState{StateImported, StateFailed, StateIgnored, StateNothing, StateLost}
+
+// Final reports whether the action is over.
+func (s ActionState) Final() bool { return slices.Contains(finalStates, s) }
+
+// Action is the journal entry of a download requested by the user.
+type Action struct {
+	ID         int64
+	MovieID    int
+	MovieTitle string
+	Kind       ActionKind
+	State      ActionState
+	Message    string // details from Radarr
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+
+	// Release: known at once for a grab, later (or never) for a search.
+	Release   string
+	Quality   string
+	SizeBytes int64
+	Indexer   string
+
+	DownloadID string
+	CommandID  int     // automatic search only
+	Progress   float64 // 0 to 1
+	// LastHistoryID is the newest event of the movie before the action: only
+	// later events can concern it.
+	LastHistoryID int
+
+	Before *FileSummary // nil = the movie had no file
+	After  *FileSummary // set once imported
+}
+
+// FileSummary is what is compared before and after a download.
+type FileSummary struct {
+	Quality   string   `json:"quality"`
+	Codec     string   `json:"codec"`
+	Width     int      `json:"width"`
+	Height    int      `json:"height"`
+	SizeBytes int64    `json:"sizeBytes"`
+	Score     *int     `json:"score"`
+	Verdict   string   `json:"verdict"`
+	Problems  []string `json:"problems"`
 }
 
 type ScanStatus string

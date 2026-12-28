@@ -74,24 +74,25 @@ func (s *Store) LastScan(ctx context.Context, status ScanStatus) (*Scan, error) 
 	return &scan, nil
 }
 
-// HistoryCursor returns the date of the newest stored event. It returns the
-// zero time when the full history must be read: no successful scan yet, other
-// Radarr instance, incomplete or empty history.
+// HistoryCursor returns the date of the newest event the last scan had read. It
+// returns the zero time when the full history must be read: no successful scan
+// yet, other Radarr instance, incomplete or empty history.
 //
-// The date comes from Radarr, so a clock difference has no effect.
+// The date comes from Radarr, so a clock difference has no effect. It is frozen
+// by the scan: ReplaceMovie stores newer events, but of one movie only.
 func (s *Store) HistoryCursor(ctx context.Context, source string) (time.Time, error) {
-	var newest sql.NullString
+	var cursor sql.NullString
 	err := s.db.QueryRowContext(ctx, `
-		SELECT (SELECT max(date) FROM history)
-		FROM (SELECT source, history_complete FROM scans WHERE status = ? ORDER BY id DESC LIMIT 1)
-		WHERE source = ? AND history_complete = 1`, ScanSucceeded, source).Scan(&newest)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && !newest.Valid) {
+		SELECT history_cursor
+		FROM (SELECT source, history_complete, history_cursor FROM scans WHERE status = ? ORDER BY id DESC LIMIT 1)
+		WHERE source = ? AND history_complete = 1`, ScanSucceeded, source).Scan(&cursor)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !cursor.Valid) {
 		return time.Time{}, nil
 	}
 	if err != nil {
 		return time.Time{}, fmt.Errorf("lecture du curseur d'historique : %w", err)
 	}
-	return parseTime(newest.String)
+	return parseTime(cursor.String)
 }
 
 // CompleteScan replaces the stored library with snap and marks the scan as
@@ -117,7 +118,8 @@ func (s *Store) CompleteScan(ctx context.Context, id int64, finishedAt time.Time
 		}
 		_, err := tx.ExecContext(ctx, `
 			UPDATE scans SET status = ?, finished_at = ?, source = ?, radarr_version = ?, history_mode = ?,
-				history_complete = ?, movies = ?, movie_files = ?, history_events = (SELECT count(*) FROM history)
+				history_complete = ?, movies = ?, movie_files = ?, history_events = (SELECT count(*) FROM history),
+				history_cursor = (SELECT max(date) FROM history)
 			WHERE id = ?`,
 			ScanSucceeded, formatTime(finishedAt), snap.Source, snap.RadarrVersion, snap.HistoryMode,
 			snap.HistoryComplete, len(snap.Movies), len(snap.Files), id)
@@ -125,6 +127,26 @@ func (s *Store) CompleteScan(ctx context.Context, id int64, finishedAt time.Time
 	})
 	if err != nil {
 		return fmt.Errorf("enregistrement du scan %d : %w", id, err)
+	}
+	return nil
+}
+
+// ReplaceMovie updates one movie between two scans, after an import. A nil file
+// means it has none.
+func (s *Store) ReplaceMovie(ctx context.Context, movie Movie, file *MovieFile, events []HistoryEvent) error {
+	snap := Snapshot{Movies: []Movie{movie}, History: events}
+	if file != nil {
+		snap.Files = []MovieFile{*file}
+	}
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		// The file goes with it (ON DELETE CASCADE).
+		if _, err := tx.ExecContext(ctx, "DELETE FROM movies WHERE id = ?", movie.ID); err != nil {
+			return err
+		}
+		return insertSnapshot(ctx, tx, snap)
+	})
+	if err != nil {
+		return fmt.Errorf("mise à jour du film %d : %w", movie.ID, err)
 	}
 	return nil
 }
