@@ -146,13 +146,7 @@ type findingDTO struct {
 }
 
 func toFindingDTO(f audit.Finding) findingDTO {
-	label := ""
-	for _, rule := range audit.Rules {
-		if rule.ID == f.Rule {
-			label = rule.Label
-		}
-	}
-	return findingDTO{f.Rule, label, f.Severity, f.Status, f.Observed, f.Expected, f.Note}
+	return findingDTO{f.Rule, audit.LabelOf(f.Rule), f.Severity, f.Status, f.Observed, f.Expected, f.Note}
 }
 
 type movieDTO struct {
