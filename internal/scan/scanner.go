@@ -26,6 +26,8 @@ type Radarr interface {
 	Movies(ctx context.Context) ([]radarr.Movie, error)
 	MovieFiles(ctx context.Context, movieIDs []int) ([]radarr.MovieFile, error)
 	Tags(ctx context.Context) ([]radarr.Tag, error)
+	Movie(ctx context.Context, id int) (radarr.Movie, error)
+	MovieHistory(ctx context.Context, movieID int) ([]radarr.HistoryRecord, error)
 	QualityProfiles(ctx context.Context) ([]radarr.QualityProfile, error)
 	HistoryPage(ctx context.Context, page int) ([]radarr.HistoryRecord, int, error)
 	HistorySince(ctx context.Context, since time.Time) ([]radarr.HistoryRecord, error)
@@ -179,7 +181,7 @@ func (s *Scanner) collect(ctx context.Context, full bool) (store.Snapshot, error
 	}
 	snap.Movies = mapSlice(movies, mapMovie)
 
-	if snap.Files, err = s.collectFiles(ctx, movies); err != nil {
+	if snap.Files, err = s.collectFiles(ctx, movies, func(done, total int) { s.progress(PhaseFiles, done, total) }); err != nil {
 		return snap, fmt.Errorf("lecture des fichiers : %w", err)
 	}
 	return snap, nil
@@ -232,7 +234,7 @@ func (s *Scanner) collectHistory(ctx context.Context, full bool, snap *store.Sna
 }
 
 // collectFiles reads the files in batches. The client bounds concurrency.
-func (s *Scanner) collectFiles(ctx context.Context, movies []radarr.Movie) ([]store.MovieFile, error) {
+func (s *Scanner) collectFiles(ctx context.Context, movies []radarr.Movie, progress func(done, total int)) ([]store.MovieFile, error) {
 	currentFile := make(map[int]int) // movie id -> file id
 	var ids []int
 	for _, m := range movies {
@@ -241,7 +243,7 @@ func (s *Scanner) collectFiles(ctx context.Context, movies []radarr.Movie) ([]st
 			ids = append(ids, m.ID)
 		}
 	}
-	s.progress(PhaseFiles, 0, len(ids))
+	progress(0, len(ids))
 
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
@@ -271,7 +273,7 @@ func (s *Scanner) collectFiles(ctx context.Context, movies []radarr.Movie) ([]st
 				}
 			}
 			done += len(batch)
-			s.progress(PhaseFiles, done, len(ids))
+			progress(done, len(ids))
 		})
 	}
 	wg.Wait()
