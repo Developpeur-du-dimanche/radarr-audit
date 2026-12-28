@@ -3,11 +3,14 @@
 package radarr
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -18,6 +21,7 @@ const (
 	maxConcurrent  = 4
 	getAttempts    = 3
 	defaultTimeout = 90 * time.Second
+	searchTimeout  = 120 * time.Second // an interactive search queries every indexer
 	defaultBackoff = 500 * time.Millisecond
 
 	// HistoryPageSize is the page size used for the full history.
@@ -59,7 +63,6 @@ func New(base *url.URL, apiKey string) *Client {
 		base:   base,
 		apiKey: apiKey,
 		http: &http.Client{
-			Timeout: defaultTimeout,
 			// Following a redirect would send X-Api-Key to another host.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
@@ -100,6 +103,59 @@ func (c *Client) Tags(ctx context.Context) ([]Tag, error) {
 	return getJSON[[]Tag](ctx, c, "/api/v3/tag", nil)
 }
 
+// Movie returns one movie.
+func (c *Client) Movie(ctx context.Context, id int) (Movie, error) {
+	return getJSON[Movie](ctx, c, "/api/v3/movie/"+strconv.Itoa(id), nil)
+}
+
+// MovieHistory returns every event of one movie.
+func (c *Client) MovieHistory(ctx context.Context, movieID int) ([]HistoryRecord, error) {
+	return getJSON[[]HistoryRecord](ctx, c, "/api/v3/history/movie", url.Values{"movieId": {strconv.Itoa(movieID)}})
+}
+
+// Queue returns the whole download queue, except items without a known movie.
+func (c *Client) Queue(ctx context.Context) ([]QueueItem, error) {
+	var out []QueueItem
+	for page := 1; ; page++ {
+		got, err := getJSON[queuePage](ctx, c, "/api/v3/queue", url.Values{
+			"page": {strconv.Itoa(page)}, "pageSize": {strconv.Itoa(HistoryPageSize)}, "includeMovie": {"false"},
+		})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got.Records...)
+		if len(got.Records) == 0 || page*HistoryPageSize >= got.TotalRecords {
+			return out, nil
+		}
+	}
+}
+
+// SearchReleases runs an interactive search on the indexers. It is never
+// retried: each attempt counts against the indexer limits.
+func (c *Client) SearchReleases(ctx context.Context, movieID int) ([]Release, error) {
+	var out []Release
+	_, err := c.do(ctx, request{method: http.MethodGet, path: "/api/v3/release", timeout: searchTimeout,
+		query: url.Values{"movieId": {strconv.Itoa(movieID)}}}, &out)
+	return out, err
+}
+
+// GrabRelease asks Radarr to download a release found by SearchReleases.
+func (c *Client) GrabRelease(ctx context.Context, guid Secret, indexerID int) error {
+	return c.post(ctx, "/api/v3/release", map[string]any{"guid": guid.Reveal(), "indexerId": indexerID}, nil)
+}
+
+// SearchMovie starts the automatic search of one movie.
+func (c *Client) SearchMovie(ctx context.Context, movieID int) (Command, error) {
+	var out Command
+	err := c.post(ctx, "/api/v3/command", map[string]any{"name": "MoviesSearch", "movieIds": []int{movieID}}, &out)
+	return out, err
+}
+
+// Command returns the state of a command.
+func (c *Client) Command(ctx context.Context, id int) (Command, error) {
+	return getJSON[Command](ctx, c, "/api/v3/command/"+strconv.Itoa(id), nil)
+}
+
 // HistoryPage returns one page (starting at 1) of the history, oldest first,
 // and the total number of records.
 func (c *Client) HistoryPage(ctx context.Context, page int) ([]HistoryRecord, int, error) {
@@ -138,30 +194,57 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 			}
 		}
 		var retry bool
-		if retry, err = c.getOnce(ctx, path, query, out); err == nil || !retry || ctx.Err() != nil {
+		if retry, err = c.do(ctx, request{method: http.MethodGet, path: path, query: query}, out); err == nil || !retry || ctx.Err() != nil {
 			return err
 		}
 	}
 	return fmt.Errorf("après %d essais : %w", getAttempts, err)
 }
 
-func (c *Client) getOnce(ctx context.Context, path string, query url.Values, out any) (retry bool, err error) {
+// ErrNotSent wraps the errors that prove Radarr never received the request.
+var ErrNotSent = errors.New("requête non envoyée")
+
+// post sends a request once. NEVER retry it: Radarr may have acted on it even
+// when the answer was lost.
+func (c *Client) post(ctx context.Context, path string, body, out any) error {
+	payload, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("radarr %s: %w: %w", path, ErrNotSent, err)
+	}
+	_, err = c.do(ctx, request{method: http.MethodPost, path: path, body: payload}, out)
+	return err
+}
+
+type request struct {
+	method, path string
+	query        url.Values
+	body         []byte
+	timeout      time.Duration // 0 = defaultTimeout
+}
+
+// do sends one request. retry tells whether a GET is worth repeating.
+func (c *Client) do(ctx context.Context, r request, out any) (retry bool, err error) {
 	select {
 	case c.slots <- struct{}{}:
 		defer func() { <-c.slots }()
 	case <-ctx.Done():
-		return false, fmt.Errorf("radarr %s: %w", path, ctx.Err())
+		return false, fmt.Errorf("radarr %s: %w: %w", r.path, ErrNotSent, ctx.Err())
 	}
+	ctx, cancel := context.WithTimeout(ctx, cmp.Or(r.timeout, defaultTimeout))
+	defer cancel()
 
 	target := *c.base
-	target.Path += path
-	target.RawQuery = query.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
+	target.Path += r.path
+	target.RawQuery = r.query.Encode()
+	req, err := http.NewRequestWithContext(ctx, r.method, target.String(), bytes.NewReader(r.body))
 	if err != nil {
-		return false, fmt.Errorf("radarr %s: %w", path, err)
+		return false, fmt.Errorf("radarr %s: %w: %w", r.path, ErrNotSent, err)
 	}
 	req.Header.Set("X-Api-Key", c.apiKey)
 	req.Header.Set("Accept", "application/json")
+	if r.body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -170,21 +253,28 @@ func (c *Client) getOnce(ctx context.Context, path string, query url.Values, out
 		if errors.As(err, &urlErr) {
 			err = urlErr.Err
 		}
-		return true, fmt.Errorf("radarr %s: %w", path, err)
+		var netErr *net.OpError
+		if errors.As(err, &netErr) && netErr.Op == "dial" {
+			err = fmt.Errorf("%w: %w", ErrNotSent, err)
+		}
+		return true, fmt.Errorf("radarr %s: %w", r.path, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	if resp.StatusCode != http.StatusOK {
-		return resp.StatusCode >= 500, &StatusError{Path: path, Code: resp.StatusCode}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return resp.StatusCode >= 500, &StatusError{Path: r.path, Code: resp.StatusCode}
+	}
+	if out == nil {
+		return false, nil
 	}
 	// Read first, so that a truncated body (retried) is not confused with an
 	// invalid one (not retried).
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return true, fmt.Errorf("radarr %s: lecture de la réponse : %w", path, err)
+		return true, fmt.Errorf("radarr %s: lecture de la réponse : %w", r.path, err)
 	}
 	if err := json.Unmarshal(body, out); err != nil {
-		return false, fmt.Errorf("radarr %s: réponse JSON inattendue : %w", path, err)
+		return false, fmt.Errorf("radarr %s: réponse JSON inattendue : %w", r.path, err)
 	}
 	return false, nil
 }
