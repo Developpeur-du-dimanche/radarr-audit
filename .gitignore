@@ -4,6 +4,7 @@
 *.db-shm
 *.db-wal
 .env
+!.env.example
 node_modules/
 /web/dist/*
 !/web/dist/.gitkeep

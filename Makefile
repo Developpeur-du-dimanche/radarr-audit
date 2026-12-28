@@ -1,6 +1,4 @@
-.PHONY: dev dev-api dev-web fake test lint build
-
-# La cible `docker` arrive en phase 5.
+.PHONY: dev dev-api dev-web fake test lint build docker
 
 BIN := bin/radarr-audit$(shell go env GOEXE)
 
@@ -13,7 +11,7 @@ dev-api:
 dev-web:
 	npm --prefix web run dev
 
-fake: ## faux Radarr en lecture seule, sur les fixtures
+fake: ## faux Radarr : fixtures et téléchargements simulés
 	go run ./cmd/fake-radarr
 
 web/node_modules: web/package-lock.json
@@ -31,3 +29,6 @@ lint: web/node_modules
 build: web/node_modules ## frontend puis binaire
 	npm --prefix web run build
 	CGO_ENABLED=0 go build -trimpath -o $(BIN) ./cmd/radarr-audit
+
+docker: ## image locale
+	docker build -t radarr-audit:local .
