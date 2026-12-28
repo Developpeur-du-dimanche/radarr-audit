@@ -7,7 +7,7 @@
     type FilterKey, type Mode, type Query, type RangeKey, type SortKey,
   } from '../lib/filters'
   import { formatDate, formatNumber, formatSize, plural } from '../lib/format'
-  import { dynamicRangeLabel, histories, languageLabel, outcomes, severities, verdicts } from '../lib/labels'
+  import { actionStates, dynamicRangeLabel, histories, languageLabel, outcomes, severities, verdicts } from '../lib/labels'
   import LoadState from '../lib/LoadState.svelte'
   import { Resource } from '../lib/resource.svelte'
   import { router } from '../lib/router.svelte'
@@ -237,6 +237,8 @@
               <tr>
                 <td class="title">
                   <a href="/films/{movie.id}">{movie.title}</a>
+                  {const download = $derived(scan.downloads[movie.id])}
+                  {#if download}<Badge label={actionStates[download]} title="Téléchargement demandé depuis radarr-audit" />{/if}
                   <span class="muted small">{movie.year || 'année inconnue'}</span>
                 </td>
                 <td><Badge label={verdicts[movie.verdict]} title={verdicts[movie.verdict].help} /></td>

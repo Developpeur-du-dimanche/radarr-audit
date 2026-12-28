@@ -33,6 +33,7 @@ export interface ScanState {
   current: ScanProgress | null
   lastSuccess: Scan | null
   lastFailure: Scan | null
+  activity: { revision: number; movies: Record<string, ActionState> }
 }
 
 export interface RuleCount {
@@ -168,6 +169,72 @@ export interface MovieDetail extends Movie {
   timeline: TimelineRow[]
 }
 
+export type ActionState =
+  | 'SENDING' | 'SEARCHING' | 'WAITING' | 'DOWNLOADING' | 'IMPORTING' | 'IMPORT_BLOCKED' | 'FAILED_PENDING'
+  | 'IMPORTED' | 'FAILED' | 'IGNORED' | 'NOTHING' | 'LOST'
+
+export interface FileSummary {
+  quality: string
+  codec: string
+  width: number
+  height: number
+  sizeBytes: number
+  score: number | null
+  verdict: Verdict
+  problems: string[]
+}
+
+/** A download requested from this application. */
+export interface Action {
+  id: number
+  movieId: number
+  movieTitle: string
+  kind: 'grab' | 'auto_search'
+  state: ActionState
+  active: boolean
+  message?: string
+  createdAt: string
+  updatedAt: string
+  release?: string
+  quality?: string
+  sizeBytes?: number
+  indexer?: string
+  progress: number
+  before: FileSummary | null
+  after: FileSummary | null
+}
+
+export interface Release {
+  /** Opaque: the server keeps the real identifier. */
+  id: string
+  title: string
+  quality: string
+  sizeBytes: number
+  sizeChange: number | null
+  score: number
+  customFormats: string[]
+  languages: string[]
+  indexer: string
+  protocol: string
+  seeders: number | null
+  leechers: number | null
+  ageHours: number
+  rejections: string[]
+  rejected: boolean
+  selectable: boolean
+  recommended: boolean
+  fixes: Finding[]
+  introduces: Finding[]
+  unsure: Finding[]
+  notes: string[]
+}
+
+export interface MovieDownload {
+  search: { running: boolean; error?: string; startedAt: string; expiresAt: string; releases: Release[] } | null
+  action: Action | null
+  inQueue: boolean | null
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -197,5 +264,15 @@ export const api = {
   summary: (signal: AbortSignal) => send<Summary>('/api/summary', { signal }),
   movies: (search: string, signal: AbortSignal) => send<MovieList>(`/api/movies${search}`, { signal }),
   movie: (id: string, signal: AbortSignal) => send<MovieDetail>(`/api/movies/${encodeURIComponent(id)}`, { signal }),
+  download: (id: number, signal: AbortSignal) => send<MovieDownload>(`/api/movies/${id}/download`, { signal }),
+  search: (id: number) => send<unknown>(`/api/movies/${id}/search`, { method: 'POST' }),
+  grab: (id: number, releaseId: string, acceptRejected: boolean) =>
+    send<Action>(`/api/movies/${id}/grab`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ releaseId, acceptRejected }),
+    }),
+  autoSearch: (id: number) => send<Action>(`/api/movies/${id}/auto-search`, { method: 'POST' }),
+  actions: (signal: AbortSignal) => send<Action[]>('/api/actions', { signal }),
   startScan: () => send<ScanProgress>('/api/scan', { method: 'POST' }),
 }

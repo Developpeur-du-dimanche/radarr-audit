@@ -38,4 +38,11 @@ export function formatChange(before: number | null, after: number | null): strin
   return `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${integer.format(Math.abs(percent))} %`
 }
 
+export function formatAge(hours: number): string {
+  if (hours < 1) return 'moins d’une heure'
+  if (hours < 48) return plural(Math.floor(hours), 'heure')
+  const days = Math.floor(hours / 24)
+  return days < 730 ? plural(days, 'jour') : plural(Math.floor(days / 365), 'an')
+}
+
 export const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n > 1 ? many : one}`

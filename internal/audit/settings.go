@@ -13,6 +13,10 @@ type Settings struct {
 
 	PreferHEVC bool
 
+	// MaxHEVCSizeRatio is how much heavier than the current file a HEVC release
+	// may be and still count as an improvement over H.264.
+	MaxHEVCSizeRatio float64
+
 	// Bitrates holds the acceptable video bitrate per codec and resolution.
 	Bitrates map[CodecFamily]map[Resolution]BitrateRange
 }
@@ -44,6 +48,7 @@ func DefaultSettings() Settings {
 		Severities:       severities,
 		MinDurationRatio: 0.85,
 		PreferHEVC:       true,
+		MaxHEVCSizeRatio: 1.5,
 		Bitrates: map[CodecFamily]map[Resolution]BitrateRange{
 			// Reference codec.
 			H264: {SD: {700, 5_000}, HD720: {1_500, 10_000}, HD: {3_000, 20_000}, UHD: {12_000, 60_000}},

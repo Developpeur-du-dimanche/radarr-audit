@@ -193,6 +193,89 @@ var historyDataKeys = map[string]bool{
 // Messages come from indexers and download clients, which may quote a URL.
 var embeddedURL = regexp.MustCompile(`(?i)(?:[a-z][a-z0-9+.-]*://|magnet:)\S+`)
 
+func redact(s string) string { return embeddedURL.ReplaceAllString(s, "[URL masquée]") }
+
+// Message is a text written by Radarr, an indexer or a download client. URLs
+// are removed while decoding.
+type Message string
+
+func (m *Message) UnmarshalJSON(raw []byte) error {
+	var s *string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return err
+	}
+	*m = ""
+	if s != nil {
+		*m = Message(redact(*s))
+	}
+	return nil
+}
+
+// Secret is a value that is masked wherever it is printed, logged or encoded.
+// A release guid often contains a tracker passkey.
+type Secret string
+
+func (Secret) String() string               { return "[masqué]" }
+func (Secret) GoString() string             { return "[masqué]" }
+func (Secret) MarshalJSON() ([]byte, error) { return []byte(`"[masqué]"`), nil }
+
+// Reveal returns the actual value.
+func (s Secret) Reveal() string { return string(s) }
+
+// Release is a search result. downloadUrl, magnetUrl, infoUrl and commentUrl are
+// not declared on purpose: they may contain a passkey.
+type Release struct {
+	GUID              Secret         `json:"guid"`
+	IndexerID         int            `json:"indexerId"`
+	Indexer           string         `json:"indexer"`
+	Title             string         `json:"title"`
+	Quality           QualityModel   `json:"quality"`
+	CustomFormats     []CustomFormat `json:"customFormats"`
+	CustomFormatScore int            `json:"customFormatScore"`
+	Languages         []Language     `json:"languages"`
+	Size              int64          `json:"size"`
+	AgeHours          float64        `json:"ageHours"`
+	Seeders           *int           `json:"seeders"`
+	Leechers          *int           `json:"leechers"`
+	Protocol          string         `json:"protocol"` // torrent | usenet
+	Rejected          bool           `json:"rejected"`
+	Rejections        []Message      `json:"rejections"`
+	MappedMovieID     *int           `json:"mappedMovieId"` // movie recognised by Radarr
+	DownloadAllowed   bool           `json:"downloadAllowed"`
+}
+
+type queuePage struct {
+	TotalRecords int         `json:"totalRecords"`
+	Records      []QueueItem `json:"records"`
+}
+
+type QueueItem struct {
+	ID                    int             `json:"id"`
+	MovieID               *int            `json:"movieId"`
+	Title                 string          `json:"title"`
+	DownloadID            string          `json:"downloadId"`
+	Status                string          `json:"status"`
+	TrackedDownloadStatus string          `json:"trackedDownloadStatus"`
+	TrackedDownloadState  string          `json:"trackedDownloadState"`
+	StatusMessages        []StatusMessage `json:"statusMessages"`
+	ErrorMessage          Message         `json:"errorMessage"`
+	Size                  float64         `json:"size"`
+	SizeLeft              float64         `json:"sizeleft"`
+}
+
+type StatusMessage struct {
+	Title    Message   `json:"title"`
+	Messages []Message `json:"messages"`
+}
+
+type Command struct {
+	ID     int    `json:"id"`
+	Status string `json:"status"` // queued, started, completed, failed, aborted, cancelled, orphaned
+}
+
+// Finished reports whether the command will not run any further.
+func (c Command) Finished() bool { return c.Status != "queued" && c.Status != "started" }
+
 func (d *HistoryData) UnmarshalJSON(raw []byte) error {
 	var all map[string]*string
 	if err := json.Unmarshal(raw, &all); err != nil {
@@ -202,7 +285,7 @@ func (d *HistoryData) UnmarshalJSON(raw []byte) error {
 	for key, value := range all {
 		key = strings.ToLower(key)
 		if value != nil && *value != "" && historyDataKeys[key] {
-			out[key] = embeddedURL.ReplaceAllString(*value, "[URL masquée]")
+			out[key] = redact(*value)
 		}
 	}
 	*d = out

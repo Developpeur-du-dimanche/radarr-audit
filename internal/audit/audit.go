@@ -46,6 +46,16 @@ var Rules = []Rule{
 	{CFBelowCutoff, "Score cible non atteint", Info, checkCFBelowCutoff},
 }
 
+// LabelOf returns the display name of a rule.
+func LabelOf(id RuleID) string {
+	for _, r := range Rules {
+		if r.ID == id {
+			return r.Label
+		}
+	}
+	return string(id)
+}
+
 // Evaluate audits one movie. A nil file means the movie has none, a nil profile
 // that it is unknown.
 func Evaluate(m Movie, f *File, p *Profile, s Settings) Result {

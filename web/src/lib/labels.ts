@@ -1,4 +1,4 @@
-import type { Attempt, HistoryStatus, Outcome, Redownload, ScanProgress, Severity, Verdict } from './api'
+import type { ActionState, Attempt, HistoryStatus, Outcome, Redownload, ScanProgress, Severity, Verdict } from './api'
 
 // Each state has an icon and a text: colour is never the only cue.
 export type Tone = 'critical' | 'warning' | 'good' | 'neutral'
@@ -49,6 +49,29 @@ export const attemptStatuses: Record<Attempt['status'], Label> = {
   IGNORED: { text: 'Ignoré', icon: '–', tone: 'neutral' },
   NO_IMPORT: { text: 'Sans import', icon: '?', tone: 'neutral' },
 }
+
+export const actionStates: Record<ActionState, Label & { help: string }> = {
+  SENDING: { text: 'Envoi à Radarr', icon: '…', tone: 'neutral', help: '' },
+  SEARCHING: { text: 'Radarr cherche', icon: '…', tone: 'neutral', help: 'Radarr interroge les indexeurs et décide seul.' },
+  WAITING: { text: 'En attente', icon: '…', tone: 'neutral', help: 'Demande envoyée, pas encore visible dans la file de Radarr.' },
+  DOWNLOADING: { text: 'En téléchargement', icon: '↓', tone: 'neutral', help: '' },
+  IMPORTING: { text: 'Import en cours', icon: '…', tone: 'neutral', help: '' },
+  IMPORT_BLOCKED: { text: 'Import bloqué', icon: '!', tone: 'warning', help: 'À résoudre dans Radarr, page Activité, File d’attente. Le fichier actuel est intact.' },
+  FAILED_PENDING: { text: 'Échec signalé', icon: '!', tone: 'warning', help: 'Radarr traite l’échec.' },
+  IMPORTED: { text: 'Importé', icon: '✓', tone: 'good', help: '' },
+  FAILED: { text: 'Échoué', icon: '✕', tone: 'critical', help: 'Le fichier actuel est intact.' },
+  IGNORED: { text: 'Retiré de la file', icon: '–', tone: 'neutral', help: 'Le fichier actuel est intact.' },
+  NOTHING: { text: 'Rien téléchargé', icon: '–', tone: 'neutral', help: 'C’est normal si le film respecte déjà son profil.' },
+  LOST: { text: 'Suivi perdu', icon: '?', tone: 'warning', help: '' },
+}
+
+/** Shortens the rejection that lists every custom format, already shown apart. */
+export function rejectionLabel(reason: string): string {
+  const score = /have score (-?\d+) below Movie's profile minimum (-?\d+)/i.exec(reason)
+  return score ? `score ${score[1]}, sous le minimum du profil (${score[2]})` : reason
+}
+
+export const actionKinds = { grab: 'Release choisie', auto_search: 'Recherche automatique' }
 
 const events: Record<string, string> = {
   grabbed: 'Envoyé au client de téléchargement',

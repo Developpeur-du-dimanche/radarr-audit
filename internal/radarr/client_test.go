@@ -140,3 +140,65 @@ func TestHistoryDataDropsSecrets(t *testing.T) {
 		t.Errorf("secret kept: %v", d)
 	}
 }
+
+func TestPostIsNeverRetried(t *testing.T) {
+	var calls atomic.Int32
+	answer := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusServiceUnavailable) }
+	c := newTestClient(t, "", func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		answer(w, r)
+	})
+	var status *StatusError
+	if err := c.GrabRelease(context.Background(), "guid", 1); !errors.As(err, &status) || errors.Is(err, ErrNotSent) {
+		t.Errorf("err = %v", err)
+	}
+	// The connection breaks after the request: Radarr may have acted on it.
+	answer = func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }
+	if err := c.GrabRelease(context.Background(), "guid", 1); err == nil || errors.Is(err, ErrNotSent) {
+		t.Errorf("lost answer: err = %v", err)
+	}
+	if _, err := c.SearchMovie(context.Background(), 1); err == nil {
+		t.Error("lost answer: no error")
+	}
+	if _, err := c.SearchReleases(context.Background(), 1); err == nil {
+		t.Error("search: no error")
+	}
+	if calls.Load() != 4 {
+		t.Errorf("%d requests, want 4", calls.Load())
+	}
+}
+
+func TestUnreachableRadarrMeansNotSent(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	base, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.Close()
+	if err := New(base, "k").GrabRelease(context.Background(), "guid", 1); !errors.Is(err, ErrNotSent) {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestReleaseSecretsAreMasked(t *testing.T) {
+	c := newTestClient(t, "", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprint(w, `[{"guid":"https://t.invalid/1?passkey=PASS","downloadUrl":"https://t.invalid/2?passkey=PASS",
+			"magnetUrl":"magnet:?tr=PASS","title":"A","rejections":["see https://t.invalid/3?passkey=PASS now",null]}]`)
+	})
+	got, err := c.SearchReleases(context.Background(), 1)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("releases = %v, err = %v", got, err)
+	}
+	encoded, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{string(encoded), fmt.Sprintf("%v %+v %#v %s", got, got, got, got[0].GUID)} {
+		if strings.Contains(text, "PASS") {
+			t.Errorf("secret printed: %s", text)
+		}
+	}
+	if !strings.Contains(got[0].GUID.Reveal(), "PASS") || got[0].Rejections[0] != "see [URL masquée] now" {
+		t.Errorf("release = %+v", got[0])
+	}
+}

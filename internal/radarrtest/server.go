@@ -1,5 +1,5 @@
 // Package radarrtest is a fake Radarr serving JSON fixtures, for tests and for
-// local development. It refuses anything but GET.
+// local development. Downloads are simulated, see Step.
 package radarrtest
 
 import (
@@ -27,6 +27,10 @@ type Server struct {
 	fixtures map[string][]object
 	requests []string
 	failing  map[string]int
+	sim      simulation
+
+	// SearchDelay slows interactive searches down. Set it before serving.
+	SearchDelay time.Duration
 }
 
 // New loads the fixtures from dir (testdata/radarr).
@@ -57,6 +61,7 @@ func New(dir string) (*Server, error) {
 		since, err := time.Parse(time.RFC3339, r.URL.Query().Get("date"))
 		return err == nil && !date(o).Before(since)
 	}))
+	s.routeDownloads()
 	return s, nil
 }
 

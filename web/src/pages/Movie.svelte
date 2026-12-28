@@ -4,6 +4,7 @@
   import { formatBitrate, formatChange, formatDateTime, formatDuration, formatSize, plural } from '../lib/format'
   import { attemptStatuses, bases, dynamicRangeLabel, eventLabel, histories, languageLabel, outcomes, reasonLabel, severities, verdicts } from '../lib/labels'
   import LoadState from '../lib/LoadState.svelte'
+  import Redownload from '../lib/Redownload.svelte'
   import { Resource } from '../lib/resource.svelte'
   import { scan } from '../lib/scan.svelte'
 
@@ -88,7 +89,13 @@
             </details>
           {/if}
         </section>
+      {:else}
+        <section class="card"><p>Ce film n’a pas de fichier : il n’est pas audité.</p></section>
+      {/if}
 
+      <Redownload movie={data} />
+
+      {#if data.file && data.fileDetails}
         {const info = $derived(data.fileDetails.mediaInfo)}
         <section class="card">
           <h2>Fichier actuel</h2>
@@ -117,8 +124,6 @@
           </dl>
           {#if !info}<p class="muted">Radarr n’a jamais analysé ce fichier : pistes, codec et durée sont inconnus.</p>{/if}
         </section>
-      {:else}
-        <section class="card"><p>Ce film n’a pas de fichier : il n’est pas audité.</p></section>
       {/if}
 
       <section class="card">

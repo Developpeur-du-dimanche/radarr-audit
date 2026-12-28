@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.svelte'
-import type { Movie, MovieDetail, ScanState, Summary } from './lib/api'
+import type { Action, Finding, Movie, MovieDetail, MovieDownload, Release, ScanState, Summary } from './lib/api'
 import { router } from './lib/router.svelte'
 import { scan } from './lib/scan.svelte'
 
@@ -27,8 +27,25 @@ const summary: Summary = {
   },
 }
 
+const release: Release = {
+  id: 'opaque-1', title: 'Nuit.Sans.Lune.2018.MULTi.VFF.1080p.BluRay.x265-GOOD', quality: 'Bluray-1080p', sizeBytes: 5.74e9, sizeChange: 0.4, score: 50,
+  customFormats: [], languages: ['French'], indexer: 'Tracker A', protocol: 'torrent', seeders: 12, leechers: 0, ageHours: 72, rejections: [], rejected: false,
+  selectable: true, recommended: true, fixes: movie.findings, introduces: [], unsure: [], notes: [],
+}
+const rejected: Release = { ...release, id: 'opaque-2', title: 'Nuit.Sans.Lune.2018.VOSTFR-SUBS', rejected: true, rejections: ["Custom Formats 1080p, VFQ have score -680 below Movie's profile minimum -200"], recommended: false, fixes: [] }
+const foreign: Release = { ...rejected, id: 'opaque-3', title: 'Un.Autre.Film-OTHER', selectable: false }
+const results: MovieDownload = {
+  search: { running: false, startedAt: lastScan.startedAt, expiresAt: lastScan.finishedAt, releases: [release, rejected, foreign] }, action: null, inQueue: false,
+}
+const action: Action = {
+  id: 1, movieId: 2, movieTitle: 'Nuit Sans Lune', kind: 'grab', state: 'DOWNLOADING', active: true, createdAt: lastScan.startedAt, updatedAt: lastScan.startedAt,
+  release: release.title, quality: 'Bluray-1080p', sizeBytes: 5.74e9, indexer: 'Tracker A', progress: 0.4,
+  before: { quality: 'WEBDL-1080p', codec: 'H.264', width: 1920, height: 1080, sizeBytes: 4.1e9, score: 0, verdict: 'REDOWNLOAD', problems: ['Piste française absente'] }, after: null,
+}
+
 let responses: Record<string, unknown>
 let calls: string[]
+let bodies: unknown[]
 let source: { onmessage?: (e: { data: string }) => void; onerror?: () => void; close: () => void }
 
 function json(body: unknown, status = 200) {
@@ -37,14 +54,24 @@ function json(body: unknown, status = 200) {
 
 beforeEach(() => {
   calls = []
-  responses = { '/api/summary': summary, '/api/movies': { total: 1, page: 1, pageSize: 50, items: [movie] }, '/api/movies/2': detail }
+  bodies = []
+  responses = { '/api/summary': summary, '/api/movies': { total: 1, page: 1, pageSize: 50, items: [movie] }, '/api/movies/2': detail,
+    '/api/movies/2/download': { search: null, action: null, inQueue: false }, '/api/actions': [] }
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? 'GET'} ${url}`)
+    if (init?.body) bodies.push(JSON.parse(init.body as string))
     const body = responses[url.split('?')[0]!]
     return body ? json(body) : json({ error: 'panne simulée' }, 500)
   })
   vi.stubGlobal('EventSource', class { constructor() { source = this as never } close() {} })
   vi.stubGlobal('scrollTo', () => {})
+  // Not implemented by jsdom.
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () {
+    if (!this.open) return
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
   scan.state = null
 })
 afterEach(() => {
@@ -56,7 +83,9 @@ function open(url: string) {
   router.go(url)
   render(App)
 }
-const emit = (state: ScanState) => source.onmessage?.({ data: JSON.stringify(state) })
+const emit = (state: Omit<ScanState, 'activity'> & Partial<ScanState>) =>
+  source.onmessage?.({ data: JSON.stringify({ activity: { revision: 0, movies: {} }, ...state }) })
+const posts = () => calls.filter((c) => c.startsWith('POST'))
 
 describe('dashboard', () => {
   it('links each figure to the filtered list', async () => {
@@ -171,6 +200,95 @@ describe('movie', () => {
   })
 })
 
+describe('download', () => {
+  const path = '/api/movies/2/download'
+
+  it('searches without downloading anything', async () => {
+    responses['/api/movies/2/search'] = { running: true }
+    open('/films/2')
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Choisir une release' })
+    responses[path] = { ...results, search: { ...results.search, running: true, releases: [] } }
+    await waitFor(() => expect(button.disabled).toBe(false))
+    await fireEvent.click(button)
+    expect(await screen.findByText(/Recherche en cours chez les indexeurs/)).toBeTruthy()
+    expect(posts()).toEqual(['POST /api/movies/2/search'])
+  })
+  it('compares, then asks before downloading', async () => {
+    responses[path] = results
+    responses['/api/movies/2/grab'] = action
+    open('/films/2')
+    expect(await screen.findByText(/Corrige un défaut du fichier actuel/)).toBeTruthy()
+    expect(screen.getAllByText(/\+40 %/).length).toBeGreaterThan(0)
+    await fireEvent.click(screen.getByRole('button', { name: `Télécharger ${release.title}` }))
+    expect(await screen.findByText('Télécharger cette release ?')).toBeTruthy()
+    expect(posts()).toEqual([])
+    await fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(posts()).toEqual([])
+    await fireEvent.click(screen.getByRole('button', { name: `Télécharger ${release.title}` }))
+    await fireEvent.click(await screen.findByRole('button', { name: 'Télécharger' }))
+    expect(posts()).toEqual(['POST /api/movies/2/grab'])
+    expect(bodies).toEqual([{ releaseId: 'opaque-1', acceptRejected: false }])
+  })
+  it('warns about a rejected release, and refuses another movie', async () => {
+    responses[path] = results
+    responses['/api/movies/2/grab'] = action
+    open('/films/2')
+    await fireEvent.click(await screen.findByRole('button', { name: `Télécharger ${rejected.title}` }))
+    expect(screen.getAllByText('score -680, sous le minimum du profil (-200)').length).toBeGreaterThan(0)
+    expect(await screen.findByText(/téléchargée puis bloquée à l’import/)).toBeTruthy()
+    await fireEvent.click(screen.getByRole('button', { name: 'Télécharger quand même' }))
+    expect(bodies).toEqual([{ releaseId: 'opaque-2', acceptRejected: true }])
+    expect(screen.queryByRole('button', { name: `Télécharger ${foreign.title}` })).toBeNull()
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Masquer/ }))
+    expect(screen.queryByText(rejected.title)).toBeNull()
+  })
+  it('says before the click that an automatic search may do nothing', async () => {
+    const cutoff: Finding = { rule: 'quality_cutoff', label: 'Cutoff', severity: 'warning', status: 'passed' }
+    responses['/api/movies/2'] = { ...detail, allFindings: [...detail.allFindings, cutoff] }
+    responses['/api/movies/2/auto-search'] = { ...action, kind: 'auto_search' }
+    open('/films/2')
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: /Recherche automatique Radarr/ })
+    await fireEvent.click(button)
+    expect(await screen.findByText('il est normal que rien ne se passe')).toBeTruthy()
+    expect(posts()).toEqual([])
+    await fireEvent.click(screen.getByRole('button', { name: 'Lancer la recherche' }))
+    expect(posts()).toEqual(['POST /api/movies/2/auto-search'])
+  })
+  it('blocks a second action and shows progress', async () => {
+    responses[path] = { ...results, action }
+    open('/films/2')
+    expect(await screen.findByText('En téléchargement')).toBeTruthy()
+    expect(screen.getByText('40 %')).toBeTruthy()
+    for (const name of [/Relancer la recherche/, /Recherche automatique Radarr/, /^Télécharger Nuit.*GOOD$/])
+      expect(screen.getByRole<HTMLButtonElement>('button', { name }).disabled).toBe(true)
+  })
+  it('shows why a request was refused', async () => {
+    responses[path] = results
+    open('/films/2')
+    await fireEvent.click(await screen.findByRole('button', { name: `Télécharger ${release.title}` }))
+    await fireEvent.click(await screen.findByRole('button', { name: 'Télécharger' }))
+    expect(await screen.findByText(/panne simulée/)).toBeTruthy()
+    expect(posts()).toHaveLength(1)
+  })
+  it('lists the actions and reloads when one moves', async () => {
+    responses['/api/actions'] = [action]
+    open('/telechargements')
+    expect(await screen.findByText('En téléchargement')).toBeTruthy()
+    responses['/api/actions'] = [{ ...action, state: 'IMPORTED', active: false, after: { ...action.before!, codec: 'HEVC', sizeBytes: 5.74e9, verdict: 'OK', problems: [] } }]
+    emit({ current: null, lastSuccess: lastScan, lastFailure: null, activity: { revision: 1, movies: {} } })
+    expect(await screen.findByText('Importé')).toBeTruthy()
+    expect(screen.getByText('Défauts : Piste française absente')).toBeTruthy()
+    expect(screen.getByText('Aucun défaut notable')).toBeTruthy()
+    expect(screen.getByText(/5,7 Go \(\+40 %\)/)).toBeTruthy()
+  })
+  it('marks the movie in the library', async () => {
+    open('/bibliotheque')
+    await screen.findByRole('link', { name: 'Nuit Sans Lune' })
+    emit({ current: null, lastSuccess: lastScan, lastFailure: null, activity: { revision: 1, movies: { '2': 'IMPORT_BLOCKED' } } })
+    expect(await screen.findByText('Import bloqué')).toBeTruthy()
+  })
+})
+
 describe('scan', () => {
   it('shows progress, then reloads the page data', async () => {
     open('/')
@@ -186,6 +304,17 @@ describe('scan', () => {
     open('/')
     emit({ current: null, lastSuccess: lastScan, lastFailure: { ...lastScan, id: 3, error: 'clé API refusée' } })
     expect(await screen.findByText(/clé API refusée/)).toBeTruthy()
+  })
+  it('frees its connection while the tab is hidden', async () => {
+    open('/')
+    const first = source
+    const closed = vi.spyOn(first, 'close')
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(closed).toHaveBeenCalled()
+    visibility.mockRestore()
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(source).not.toBe(first)
   })
   it('only sends a request on click', async () => {
     responses['/api/scan'] = { id: 9, startedAt: lastScan.startedAt, phase: 'connecting', done: 0, total: 0 }

@@ -19,7 +19,8 @@ type Report struct {
 	Movie       store.Movie
 	File        *store.MovieFile // nil = no file
 	ProfileName string
-	Tags        []string // labels
+	Profile     *store.QualityProfile // nil = not found
+	Tags        []string              // labels
 	Audit       audit.Result
 	History     history.Result
 	Events      []store.HistoryEvent // oldest first
@@ -55,7 +56,7 @@ func Analyze(lib store.Library, settings audit.Settings) []Report {
 		var profile *audit.Profile
 		var ranks map[int]int
 		if p, ok := profiles[m.QualityProfileID]; ok {
-			r.ProfileName = p.Name
+			r.ProfileName, r.Profile = p.Name, &p
 			profile, ranks = toAuditProfile(p), qualityRanks(p)
 		}
 		var file *audit.File
@@ -77,8 +78,7 @@ func toAuditMovie(m store.Movie) audit.Movie {
 func toAuditFile(f store.MovieFile) *audit.File {
 	out := &audit.File{
 		SizeBytes: f.SizeBytes, CustomFormatScore: f.CustomFormatScore, CutoffNotMet: f.QualityCutoffNotMet,
-		Quality: audit.Quality{ID: f.Quality.ID, Name: f.Quality.Name, Source: f.Quality.Source,
-			Resolution: f.Quality.Resolution, Modifier: f.Quality.Modifier},
+		Quality: toAuditQuality(f.Quality),
 	}
 	for _, name := range []string{f.SceneName, f.RelativePath} {
 		if name != "" {
@@ -94,6 +94,10 @@ func toAuditFile(f store.MovieFile) *audit.File {
 	return out
 }
 
+func toAuditQuality(q store.Quality) audit.Quality {
+	return audit.Quality{ID: q.ID, Name: q.Name, Source: q.Source, Resolution: q.Resolution, Modifier: q.Modifier}
+}
+
 func toAuditProfile(p store.QualityProfile) *audit.Profile {
 	out := &audit.Profile{Name: p.Name, AllowedQualities: map[int]bool{}, CutoffName: cutoffName(p),
 		MinFormatScore: p.MinFormatScore, CutoffFormatScore: p.CutoffFormatScore}
@@ -105,15 +109,20 @@ func toAuditProfile(p store.QualityProfile) *audit.Profile {
 	return out
 }
 
-// cutoffName follows Radarr: without upgrades, the cutoff is the first allowed
-// quality.
-func cutoffName(p store.QualityProfile) string {
-	i := slices.IndexFunc(p.Items, func(item store.ProfileItem) bool {
+// cutoffIndex follows Radarr: without upgrades, the cutoff is the first allowed
+// quality. It returns -1 if the cutoff is not in the profile.
+func cutoffIndex(p store.QualityProfile) int {
+	return slices.IndexFunc(p.Items, func(item store.ProfileItem) bool {
 		if !p.UpgradeAllowed {
 			return item.Allowed
 		}
-		return item.ID == p.Cutoff
+		return item.ID == p.Cutoff ||
+			slices.ContainsFunc(item.Qualities, func(q store.Quality) bool { return q.ID == p.Cutoff })
 	})
+}
+
+func cutoffName(p store.QualityProfile) string {
+	i := cutoffIndex(p)
 	if i < 0 {
 		return "la qualité cible du profil"
 	}
@@ -160,7 +169,7 @@ type Analyzer struct {
 	settings audit.Settings
 
 	mu     sync.Mutex
-	cached *Analysis
+	cached *Analysis // nil = must be computed
 }
 
 func NewAnalyzer(st *store.Store, settings audit.Settings) *Analyzer {
@@ -169,6 +178,13 @@ func NewAnalyzer(st *store.Store, settings audit.Settings) *Analyzer {
 
 // Settings returns the settings in use.
 func (a *Analyzer) Settings() audit.Settings { return a.settings }
+
+// Invalidate forgets the analysis after a change outside a scan.
+func (a *Analyzer) Invalidate() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.cached = nil
+}
 
 // Current returns the analysis of the last successful scan.
 func (a *Analyzer) Current(ctx context.Context) (*Analysis, error) {
