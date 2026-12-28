@@ -49,9 +49,8 @@ export interface Summary {
   verdicts: Count[]
   history: Count[]
   rules: RuleCount[]
-  profiles: Count[]
-  qualities: Count[]
-  codecs: Count[]
+  /** Values of each other filter, by query parameter. */
+  facets: Record<string, Count[]>
 }
 
 export interface Finding {
@@ -148,6 +147,10 @@ export interface MovieDetail extends Movie {
   originalTitle: string
   originalLanguage: string
   runtimeMinutes: number
+  monitored: boolean
+  tags: string[]
+  genres: string[]
+  rootFolder: string
   radarrUrl: string
   allFindings: Finding[]
   fileDetails: {

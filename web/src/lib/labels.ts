@@ -76,3 +76,25 @@ export const phases: Record<ScanProgress['phase'], string> = {
   files: 'Lecture des fichiers',
   saving: 'Enregistrement',
 }
+
+const french = new Intl.DisplayNames('fr', { type: 'language', fallback: 'none' })
+const english = new Intl.DisplayNames('en', { type: 'language' })
+// Radarr names original languages in English.
+const byEnglishName = new Map(
+  ('ar bg bn bs ca cs da de el en es et fa fi fr he hi hr hu id is it ja ka kn ko lt lv mk ml mr nl no pl pt ro ru sk sl ' +
+    'sq sr sv ta te th tl tr uk ur vi zh').split(' ').map((code) => [english.of(code), code]),
+)
+
+/** Accepts an ISO code or an English name, and returns it unchanged if unknown. */
+export function languageLabel(value: string): string {
+  const code = byEnglishName.get(value) ?? value
+  try {
+    return french.of(code) ?? value
+  } catch {
+    return value // not a valid code
+  }
+}
+
+/** Radarr writes "DV HDR10Plus", for instance. */
+export const dynamicRangeLabel = (value: string) =>
+  value.replace('DV ', 'Dolby Vision + ').replace(/^DV$/, 'Dolby Vision').replace('HDR10Plus', 'HDR10+')

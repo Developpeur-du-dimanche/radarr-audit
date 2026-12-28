@@ -13,7 +13,7 @@ const movie: Movie = {
   file: { quality: 'WEBDL-1080p', codec: 'H.264', width: 1920, height: 1080, sizeBytes: 4.1e9, customFormatScore: null, addedAt: '2025-06-01T10:00:00Z' },
 }
 const detail: MovieDetail = {
-  ...movie, originalTitle: '', originalLanguage: 'English', runtimeMinutes: 98, radarrUrl: 'https://radarr.example/movie/1',
+  ...movie, originalTitle: '', originalLanguage: 'English', runtimeMinutes: 98, monitored: true, tags: ['vo'], genres: [], rootFolder: '/movies', radarrUrl: 'https://radarr.example/movie/1',
   allFindings: [...movie.findings, { rule: 'truncated', label: 'Fichier tronqué', severity: 'critical', status: 'not_evaluable', note: 'durée officielle inconnue' }],
   fileDetails: { relativePath: 'a.mkv', sceneName: '', releaseGroup: '', edition: '', languages: [], customFormats: [], mediaInfo: null },
   redownloadList: [], attempts: [], replacedUnknownFile: false, timeline: [],
@@ -21,7 +21,10 @@ const detail: MovieDetail = {
 const summary: Summary = {
   lastScan, movies: 1, sizeBytes: 4.1e9, verdicts: [{ value: 'REDOWNLOAD', count: 1 }], history: [{ value: 'NEVER', count: 1 }],
   rules: [{ rule: 'missing_french', label: 'Piste française absente', severity: 'critical', count: 1 }],
-  profiles: [{ value: 'HD FR', count: 1 }], qualities: [], codecs: [],
+  facets: {
+    profile: [{ value: 'HD FR', count: 1 }], audio: [{ value: 'fra', count: 1 }], tag: [{ value: '', count: 1 }],
+    group: Array.from({ length: 20 }, (_, i) => ({ value: `GRP${i}`, count: 1 })),
+  },
 }
 
 let responses: Record<string, unknown>
@@ -101,6 +104,32 @@ describe('library', () => {
     menu.open = true
     await fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(menu.open).toBe(false)
+  })
+  it('hides the extra filters until asked', async () => {
+    open('/bibliotheque')
+    const more = await screen.findByRole('button', { name: 'Plus de filtres' })
+    expect(document.getElementById('plus-de-filtres')!.hidden).toBe(true)
+    await fireEvent.click(more)
+    await fireEvent.click(screen.getByRole('checkbox', { name: /^français/ }))
+    expect(location.search).toBe('?audio=fra')
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Sans tag/ }))
+    expect(location.search).toBe('?audio=fra&tag=')
+  })
+  it('filters by range and shows the filters of a shared link', async () => {
+    open('/bibliotheque?sizeMin=2.5')
+    await screen.findByRole('button', { name: /Taille : à partir de 2,5 Go/ })
+    const max = await screen.findByLabelText<HTMLInputElement>(/Maximum \(Go\)/)
+    expect(document.getElementById('plus-de-filtres')!.hidden).toBe(false)
+    await fireEvent.change(max, { target: { value: '10' } })
+    expect(location.search).toBe('?sizeMin=2.5&sizeMax=10')
+    await fireEvent.click(screen.getByRole('button', { name: /Taille : de 2,5 Go à 10 Go/ }))
+    expect(location.search).toBe('')
+  })
+  it('searches inside a long list', async () => {
+    open('/bibliotheque?group=GRP3')
+    await fireEvent.input(await screen.findByLabelText('Chercher dans Groupe'), { target: { value: 'grp1' } })
+    expect(screen.queryByRole('checkbox', { name: /GRP2/ })).toBeNull()
+    expect(screen.getAllByRole('checkbox', { name: /GRP1/ })).toHaveLength(11)
   })
   it('searches after a pause', async () => {
     open('/bibliotheque')

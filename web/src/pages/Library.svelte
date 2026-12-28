@@ -1,10 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { api, type HistoryStatus, type MovieList, type Summary, type Verdict } from '../lib/api'
+  import { api, type HistoryStatus, type MovieList, type Outcome, type Summary, type Verdict } from '../lib/api'
   import Badge from '../lib/Badge.svelte'
-  import { change, filterKeys, parseQuery, toggle, toSearch, type FilterKey, type Query, type SortKey } from '../lib/filters'
+  import { 
+    change, extraKeys, filterKeys, mainKeys, parseQuery, rangeKeys, setRange, toggle, toSearch,
+    type FilterKey, type Query, type RangeKey, type SortKey,
+  } from '../lib/filters'
   import { formatDate, formatNumber, formatSize, plural } from '../lib/format'
-  import { histories, severities, verdicts } from '../lib/labels'
+  import { dynamicRangeLabel, histories, languageLabel, outcomes, severities, verdicts } from '../lib/labels'
   import LoadState from '../lib/LoadState.svelte'
   import { Resource } from '../lib/resource.svelte'
   import { router } from '../lib/router.svelte'
@@ -50,6 +53,13 @@
 
   const titles: Record<FilterKey, string> = {
     verdict: 'Verdict', history: 'Historique', rule: 'Constat', profile: 'Profil', quality: 'Qualité', codec: 'Codec',
+    resolution: 'Résolution réelle', hdr: 'HDR', audio: 'Langue audio', language: 'Langue originale', group: 'Groupe',
+    outcome: 'Dernier retéléchargement', monitored: 'Suivi Radarr', tag: 'Tag', genre: 'Genre', rootFolder: 'Dossier racine',
+  }
+  const ranges: Record<RangeKey, { title: string; unit: string; step: string }> = {
+    size: { title: 'Taille', unit: ' Go', step: 'any' },
+    year: { title: 'Année', unit: '', step: '1' },
+    score: { title: 'Score', unit: '', step: '1' },
   }
   const sorts: Record<SortKey, string> = {
     title: 'Titre', verdict: 'Verdict', year: 'Année', size: 'Taille', added: 'Date d’ajout', redownloaded: 'Dernier retéléchargement',
@@ -59,18 +69,41 @@
     if (key === 'verdict') return verdicts[value as Verdict]?.text ?? value
     if (key === 'history') return histories[value as HistoryStatus]?.text ?? value
     if (key === 'rule') return summary.data?.rules.find((r) => r.rule === value)?.label ?? value
-    if (value === '') return key === 'profile' ? 'Profil introuvable' : 'Inconnu'
-    return value === 'inconnu' ? 'Inconnu' : value
+    if (value === '') return key === 'profile' ? 'Profil introuvable' : 'Sans tag'
+    if (value === 'inconnu' && key !== 'tag') return 'Inconnu'
+    if (key === 'outcome') return outcomes[value as Outcome]?.text ?? value
+    if (key === 'monitored') return value === 'true' ? 'Surveillé' : 'Non surveillé'
+    if (key === 'audio' || key === 'language') return languageLabel(value)
+    if (key === 'hdr') return dynamicRangeLabel(value)
+    return value
   }
   function options(key: FilterKey, data: Summary) {
-    const lists = {
-      verdict: data.verdicts, history: data.history, profile: data.profiles, quality: data.qualities, codec: data.codecs,
-      rule: data.rules.map((r) => ({ value: r.rule, count: r.count })),
-    }
-    return lists[key]
+    if (key === 'verdict') return data.verdicts
+    if (key === 'history') return data.history
+    if (key === 'rule') return data.rules.map((r) => ({ value: r.rule, count: r.count }))
+    return data.facets[key] ?? []
   }
 
+  // Long lists (release groups, genres...) get their own search field.
+  const longList = 12
+  let narrowed = $state<Partial<Record<FilterKey, string>>>({})
+  const narrow = (key: FilterKey, value: string) =>
+    valueLabel(key, value).toLowerCase().includes((narrowed[key] ?? '').trim().toLowerCase())
+
+  const limit = (field: HTMLInputElement) => (Number.isFinite(field.valueAsNumber) ? field.valueAsNumber : null)
+  function rangeLabel(key: RangeKey): string {
+    const { min, max } = query.ranges[key]
+    const show = (n: number) => `${n.toLocaleString('fr-FR', { useGrouping: false })}${ranges[key].unit}`
+    if (min !== null && max !== null) return `de ${show(min)} à ${show(max)}`
+    return min !== null ? `à partir de ${show(min)}` : `jusqu’à ${show(max ?? 0)}`
+  }
+  const activeRanges = $derived(rangeKeys.filter((key) => query.ranges[key].min !== null || query.ranges[key].max !== null))
+  const extraCount = $derived(activeRanges.length + extraKeys.reduce((n, key) => n + query.filters[key].length, 0))
+  // A shared link must show the filters it uses.
+  let moreOpen = $state(untrack(() => extraCount > 0))
+
   const active = $derived(filterKeys.flatMap((key) => query.filters[key].map((value) => ({ key, value }))))
+  const filtered = $derived(active.length > 0 || activeRanges.length > 0 || query.q !== '')
 
   function closeMenus(event: Event) {
     const inside = event instanceof KeyboardEvent ? null : (event.target as Element).closest('details')
@@ -82,6 +115,27 @@
 </script>
 
 <svelte:window onclick={closeMenus} onkeydown={closeMenus} />
+
+{#snippet choice(key: FilterKey, data: Summary)}
+  {const choices = $derived(options(key, data))}
+  <details name="filtre">
+    <summary>{titles[key]}{query.filters[key].length ? ` (${query.filters[key].length})` : ''}</summary>
+    <div class="menu">
+      {#if choices.length > longList}
+        <input type="search" placeholder="Chercher" aria-label="Chercher dans {titles[key]}" bind:value={narrowed[key]} />
+      {/if}
+      {#each choices.filter((c) => narrow(key, c.value)) as { value, count } (value)}
+        <label>
+          <input type="checkbox" checked={query.filters[key].includes(value)} onchange={() => apply(toggle(query, key, value))} />
+          <span class="break">{valueLabel(key, value)}</span>
+          <span class="muted num">{formatNumber(count)}</span>
+        </label>
+      {:else}
+        <p class="muted small">{choices.length ? 'Aucun résultat' : 'Aucune valeur. Si le filtre est nouveau, relancez un scan.'}</p>
+      {/each}
+    </div>
+  </details>
+{/snippet}
 
 <svelte:head><title>Bibliothèque · radarr-audit</title></svelte:head>
 
@@ -106,32 +160,43 @@
     </div>
 
     {#if summary.data}
+      {const data = $derived(summary.data)}
       <div class="row">
-        {#each filterKeys as key (key)}
-          {const choices = $derived(options(key, summary.data))}
+        {#each mainKeys as key (key)}{@render choice(key, data)}{/each}
+        <button aria-expanded={moreOpen} aria-controls="plus-de-filtres" onclick={() => (moreOpen = !moreOpen)}>
+          {moreOpen ? 'Moins de filtres' : 'Plus de filtres'}{extraCount ? ` (${extraCount})` : ''}
+        </button>
+      </div>
+      <div class="row" id="plus-de-filtres" hidden={!moreOpen}>
+        {#each rangeKeys as key (key)}
           <details name="filtre">
-            <summary>{titles[key]}{query.filters[key].length ? ` (${query.filters[key].length})` : ''}</summary>
-            <div class="menu">
-              {#each choices as { value, count } (value)}
-                <label>
-                  <input type="checkbox" checked={query.filters[key].includes(value)} onchange={() => apply(toggle(query, key, value))} />
-                  <span>{valueLabel(key, value)}</span>
-                  <span class="muted num">{formatNumber(count)}</span>
-                </label>
-              {:else}
-                <p class="muted small">Aucune valeur</p>
-              {/each}
+            <summary>{ranges[key].title}{activeRanges.includes(key) ? ' (1)' : ''}</summary>
+            <div class="menu range">
+              <label>Minimum{ranges[key].unit && ` (${ranges[key].unit.trim()})`}
+                <input type="number" step={ranges[key].step} value={query.ranges[key].min}
+                  onchange={(e) => apply(setRange(query, key, { ...query.ranges[key], min: limit(e.currentTarget) }))} />
+              </label>
+              <label>Maximum{ranges[key].unit && ` (${ranges[key].unit.trim()})`}
+                <input type="number" step={ranges[key].step} value={query.ranges[key].max}
+                  onchange={(e) => apply(setRange(query, key, { ...query.ranges[key], max: limit(e.currentTarget) }))} />
+              </label>
             </div>
           </details>
         {/each}
+        {#each extraKeys as key (key)}{@render choice(key, data)}{/each}
       </div>
     {/if}
 
-    {#if active.length || query.q}
+    {#if filtered}
       <div class="row">
         {#each active as { key, value } (key + value)}
           <button class="chip" onclick={() => apply(toggle(query, key, value))}>
             {titles[key]} : {valueLabel(key, value)} <span aria-hidden="true">×</span><span class="sr-only">, retirer ce filtre</span>
+          </button>
+        {/each}
+        {#each activeRanges as key (key)}
+          <button class="chip" onclick={() => apply(setRange(query, key, { min: null, max: null }))}>
+            {ranges[key].title} : {rangeLabel(key)} <span aria-hidden="true">×</span><span class="sr-only">, retirer ce filtre</span>
           </button>
         {/each}
         <button class="chip" onclick={reset}>Tout effacer</button>
@@ -144,7 +209,7 @@
       <p class="muted" role="status">{plural(data.total, 'film')}</p>
       {#if data.items.length === 0}
         <div class="card stack">
-          {#if active.length || query.q || query.page > 1}
+          {#if filtered || query.page > 1}
             <p>Aucun film ne correspond à ces critères.</p>
             <div><button onclick={reset}>Effacer les filtres</button></div>
           {:else}
@@ -224,6 +289,11 @@
   }
   .menu label { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; padding: .4rem; border-radius: 6px; cursor: pointer; }
   .menu label:hover { background: var(--surface-hover); }
+  .menu input[type='search'] { width: 100%; margin-bottom: .3rem; }
+  .menu.range { display: grid; gap: .3rem; }
+  .menu.range label { grid-template-columns: 1fr 7rem; cursor: default; }
+  .menu.range input { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .5rem; min-width: 0; }
+  [hidden] { display: none; }
   .chip { min-height: 2rem; padding: .15rem .7rem; border-radius: 99px; font-size: .875rem; }
   table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); }
   th, td { text-align: left; vertical-align: top; padding: .65rem .8rem; border-bottom: 1px solid var(--line); }

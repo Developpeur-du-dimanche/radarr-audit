@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { change, libraryLink, parseQuery, toggle, toSearch } from './filters'
+import { dynamicRangeLabel, languageLabel } from './labels'
 import { formatBitrate, formatChange, formatDuration, formatSize, plural } from './format'
 
 // Intl uses narrow no-break spaces in French.
@@ -23,7 +24,25 @@ describe('filters', () => {
     expect(toSearch(toggle(query, 'codec', 'HEVC'))).toBe('?verdict=OK&codec=HEVC')
     expect(change(query, { q: 'a' }).page).toBe(1)
   })
+  it('keeps ranges, including zero and negative limits', () => {
+    const search = '?sizeMin=0&sizeMax=2.5&scoreMax=-10'
+    expect(toSearch(parseQuery(search))).toBe(search)
+    expect(toSearch(parseQuery('?yearMin=abc&yearMax='))).toBe('')
+  })
   it('escapes links', () => expect(libraryLink('profile', 'A & B')).toBe('/bibliotheque?profile=A+%26+B'))
+})
+
+describe('labels', () => {
+  it('names languages in French, from a code or from Radarr', () => {
+    expect(languageLabel('fra')).toBe('français')
+    expect(languageLabel('French')).toBe('français')
+    expect(languageLabel('Klingon!')).toBe('Klingon!')
+  })
+  it('names dynamic ranges', () => {
+    expect(dynamicRangeLabel('DV HDR10Plus')).toBe('Dolby Vision + HDR10+')
+    expect(dynamicRangeLabel('SDR')).toBe('SDR')
+    expect(dynamicRangeLabel('')).toBe('')
+  })
 })
 
 describe('format', () => {

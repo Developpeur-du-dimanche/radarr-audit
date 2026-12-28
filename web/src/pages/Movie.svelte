@@ -2,7 +2,7 @@
   import { api, type Finding, type ImportInfo, type MovieDetail } from '../lib/api'
   import Badge from '../lib/Badge.svelte'
   import { formatBitrate, formatChange, formatDateTime, formatDuration, formatSize, plural } from '../lib/format'
-  import { attemptStatuses, bases, eventLabel, histories, outcomes, reasonLabel, severities, verdicts } from '../lib/labels'
+  import { attemptStatuses, bases, dynamicRangeLabel, eventLabel, histories, languageLabel, outcomes, reasonLabel, severities, verdicts } from '../lib/labels'
   import LoadState from '../lib/LoadState.svelte'
   import { Resource } from '../lib/resource.svelte'
   import { scan } from '../lib/scan.svelte'
@@ -56,6 +56,17 @@
         </div>
       </div>
 
+      <section class="card">
+        <h2>Film</h2>
+        <dl class="facts">
+          <div><dt>Langue originale</dt><dd>{data.originalLanguage ? languageLabel(data.originalLanguage) : 'inconnue'}</dd></div>
+          <div><dt>Suivi Radarr</dt><dd>{data.monitored ? 'Surveillé' : 'Non surveillé'}</dd></div>
+          <div><dt>Genres</dt><dd>{data.genres.join(', ') || 'aucun'}</dd></div>
+          <div><dt>Tags</dt><dd>{data.tags.join(', ') || 'aucun'}</dd></div>
+          {#if data.rootFolder}<div><dt>Dossier racine</dt><dd class="break">{data.rootFolder}</dd></div>{/if}
+        </dl>
+      </section>
+
       {#if data.file && data.fileDetails}
         <section class="card">
           <h2>Constats</h2>
@@ -88,7 +99,7 @@
             <div><dt>Ajouté</dt><dd>{formatDateTime(data.file.addedAt)}</dd></div>
             {#if info}
               <div><dt>Résolution</dt><dd>{info.width ? `${info.width}×${info.height}` : 'inconnue'}</dd></div>
-              <div><dt>Vidéo</dt><dd>{data.file.codec === 'inconnu' ? 'codec inconnu' : data.file.codec}{info.videoBitDepth ? ` ${info.videoBitDepth} bits` : ''} {info.dynamicRangeType || info.dynamicRange}</dd></div>
+              <div><dt>Vidéo</dt><dd>{data.file.codec === 'inconnu' ? 'codec inconnu' : data.file.codec}{info.videoBitDepth ? ` ${info.videoBitDepth} bits` : ''} {dynamicRangeLabel(info.dynamicRangeType || info.dynamicRange)}</dd></div>
               <div><dt>Débit vidéo</dt><dd>{info.videoBitrate ? formatBitrate(info.videoBitrate) : 'non fourni par Radarr'}</dd></div>
               <div><dt>Durée</dt><dd>{formatDuration(info.durationSeconds)}{data.runtimeMinutes ? ` (officielle : ${formatDuration(data.runtimeMinutes * 60)})` : ''}</dd></div>
             {/if}
