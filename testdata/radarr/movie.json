@@ -19,6 +19,11 @@
     "tmdbId": 900001,
     "titleSlug": "900001",
     "tags": [],
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "rootFolderPath": "/movies",
     "added": "2025-01-01T00:00:00Z",
     "movieFile": {
       "movieId": 1,
@@ -126,6 +131,10 @@
     "tags": [
       1
     ],
+    "genres": [
+      "Comedy"
+    ],
+    "rootFolderPath": "/movies",
     "added": "2025-01-01T00:00:00Z",
     "movieFile": {
       "movieId": 2,
@@ -222,6 +231,11 @@
     "tmdbId": 900003,
     "titleSlug": "900003",
     "tags": [],
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "rootFolderPath": "/movies",
     "added": "2025-01-01T00:00:00Z",
     "movieFile": {
       "movieId": 3,
@@ -318,6 +332,10 @@
     "tmdbId": 900004,
     "titleSlug": "900004",
     "tags": [],
+    "genres": [
+      "Comedy"
+    ],
+    "rootFolderPath": "/movies",
     "added": "2025-01-01T00:00:00Z",
     "movieFile": {
       "movieId": 4,
@@ -414,6 +432,11 @@
     "tmdbId": 900005,
     "titleSlug": "900005",
     "tags": [],
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "rootFolderPath": "/movies",
     "added": "2025-01-01T00:00:00Z",
     "movieFile": {
       "movieId": 5,
@@ -474,6 +497,8 @@
     "tmdbId": 900006,
     "titleSlug": "900006",
     "tags": [],
+    "genres": [],
+    "rootFolderPath": "/movies",
     "added": "2025-01-01T00:00:00Z",
     "id": 6
   },
@@ -497,6 +522,11 @@
     "tmdbId": 900007,
     "titleSlug": "900007",
     "tags": [],
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "rootFolderPath": "/movies",
     "added": "2025-01-01T00:00:00Z",
     "movieFile": {
       "movieId": 7,
@@ -573,6 +603,10 @@
     "tmdbId": 900008,
     "titleSlug": "900008",
     "tags": [],
+    "genres": [
+      "Comedy"
+    ],
+    "rootFolderPath": "/movies",
     "added": "2025-01-01T00:00:00Z",
     "movieFile": {
       "movieId": 8,
@@ -668,7 +702,15 @@
     "runtime": 117,
     "tmdbId": 900009,
     "titleSlug": "900009",
-    "tags": [],
+    "tags": [
+      1,
+      2
+    ],
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "rootFolderPath": "/classiques",
     "added": "2025-01-01T00:00:00Z",
     "movieFile": {
       "movieId": 9,

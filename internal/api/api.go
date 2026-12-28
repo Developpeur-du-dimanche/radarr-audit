@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -17,6 +18,8 @@ import (
 
 // Options holds the dependencies of the HTTP handler.
 type Options struct {
+	Web             fs.FS           // compiled frontend
+	Done            <-chan struct{} // closed when the application stops
 	Store           *store.Store
 	Scanner         *scan.Scanner
 	Analyzer        *scan.Analyzer
@@ -35,10 +38,15 @@ func New(opts Options) http.Handler {
 	private := http.NewServeMux()
 	private.HandleFunc("GET /api/scan", s.getScan)
 	private.HandleFunc("POST /api/scan", s.startScan)
+	private.HandleFunc("GET /api/scan/events", s.scanEvents)
 	private.HandleFunc("GET /api/summary", s.getSummary)
 	private.HandleFunc("GET /api/rules", s.getRules)
 	private.HandleFunc("GET /api/movies", s.listMovies)
 	private.HandleFunc("GET /api/movies/{id}", s.getMovie)
+	private.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
+		s.writeError(w, http.StatusNotFound, "route inconnue")
+	})
+	private.Handle("/", s.static())
 
 	root := http.NewServeMux()
 	root.HandleFunc("GET /healthz", s.health) // no auth: used by Docker
@@ -117,26 +125,33 @@ func toScanDTO(sc *store.Scan) *scanDTO {
 		Movies: sc.Movies, MovieFiles: sc.MovieFiles, HistoryEvents: sc.HistoryEvents}
 }
 
-func (s *server) getScan(w http.ResponseWriter, r *http.Request) {
+func (s *server) scanState(ctx context.Context) (scanStateDTO, error) {
 	var out scanStateDTO
 	// Read before the database: a scan ending in between is then still reported.
 	if p := s.Scanner.Current(); p != nil {
 		out.Current = toProgressDTO(*p)
 	}
-	success, err := s.Store.LastScan(r.Context(), store.ScanSucceeded)
+	success, err := s.Store.LastScan(ctx, store.ScanSucceeded)
 	if err != nil {
-		s.internalError(w, err)
-		return
+		return out, err
 	}
-	failure, err := s.Store.LastScan(r.Context(), store.ScanFailed)
+	failure, err := s.Store.LastScan(ctx, store.ScanFailed)
 	if err != nil {
-		s.internalError(w, err)
-		return
+		return out, err
 	}
 	if success != nil && failure != nil && failure.ID < success.ID {
 		failure = nil
 	}
 	out.LastSuccess, out.LastFailure = toScanDTO(success), toScanDTO(failure)
+	return out, nil
+}
+
+func (s *server) getScan(w http.ResponseWriter, r *http.Request) {
+	out, err := s.scanState(r.Context())
+	if err != nil {
+		s.internalError(w, err)
+		return
+	}
 	s.writeJSON(w, http.StatusOK, out)
 }
 

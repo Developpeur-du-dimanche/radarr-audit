@@ -17,6 +17,10 @@ type movieDetailDTO struct {
 	OriginalTitle    string           `json:"originalTitle"`
 	OriginalLanguage string           `json:"originalLanguage"`
 	RuntimeMinutes   int              `json:"runtimeMinutes"`
+	Monitored        bool             `json:"monitored"`
+	Tags             []string         `json:"tags"`
+	Genres           []string         `json:"genres"`
+	RootFolder       string           `json:"rootFolder"`
 	RadarrURL        string           `json:"radarrUrl"`
 	AllFindings      []findingDTO     `json:"allFindings"` // every enabled rule
 	FileDetails      *fileDetailsDTO  `json:"fileDetails"`
@@ -106,7 +110,8 @@ func (s *server) getMovie(w http.ResponseWriter, r *http.Request) {
 	out := movieDetailDTO{
 		movieDTO: toMovieDTO(rep), OriginalTitle: rep.Movie.OriginalTitle, OriginalLanguage: rep.Movie.OriginalLanguage,
 		RuntimeMinutes: rep.Movie.RuntimeMinutes, RadarrURL: s.RadarrPublicURL.JoinPath("movie", url.PathEscape(rep.Movie.TitleSlug)).String(),
-		AllFindings: []findingDTO{}, ReplacedUnknown: rep.History.ReplacedUnknown,
+		Monitored: rep.Movie.Monitored, Tags: append([]string{}, rep.Tags...), Genres: append([]string{}, rep.Movie.Genres...),
+		RootFolder: rep.Movie.RootFolder, AllFindings: []findingDTO{}, ReplacedUnknown: rep.History.ReplacedUnknown,
 		RedownloadList: newestFirst(rep.History.Redownloads, func(d history.Redownload) redownloadDTO {
 			return redownloadDTO{Old: toImportDTO(d.Old), New: toImportDTO(d.New), Outcome: d.Outcome, Basis: d.Basis,
 				DeletionReason: d.DeletionReason, Upgrade: d.DeletionReason == history.ReasonUpgrade}

@@ -18,7 +18,6 @@ import (
 const (
 	defaultPageSize = 50
 	maxPageSize     = 200
-	unknownCodec    = "inconnu" // filter value for a file without a known codec
 )
 
 // analysis answers the request itself and returns nil on error.
@@ -50,10 +49,8 @@ type summaryDTO struct {
 	Verdicts  []countDTO     `json:"verdicts"` // every verdict, even at 0
 	History   []countDTO     `json:"history"`  // movies with a file only
 	Rules     []ruleCountDTO `json:"rules"`    // triggered rules, most frequent first
-	// Values available for the library filters.
-	Profiles  []countDTO `json:"profiles"`
-	Qualities []countDTO `json:"qualities"`
-	Codecs    []countDTO `json:"codecs"`
+	// Values available for each library filter, by query parameter.
+	Facets map[string][]countDTO `json:"facets"`
 }
 
 func (s *server) getSummary(w http.ResponseWriter, r *http.Request) {
@@ -63,18 +60,23 @@ func (s *server) getSummary(w http.ResponseWriter, r *http.Request) {
 	}
 	out := summaryDTO{LastScan: toScanDTO(a.Scan), Movies: len(a.Reports), Rules: []ruleCountDTO{}}
 	verdicts, statuses := map[string]int{}, map[string]int{}
-	profiles, qualities, codecs := map[string]int{}, map[string]int{}, map[string]int{}
+	values := map[string]map[string]int{}
+	for name := range facets {
+		values[name] = map[string]int{}
+	}
 	rules := map[audit.RuleID]int{}
 	for _, rep := range a.Reports {
 		verdicts[string(rep.Audit.Verdict)]++
-		profiles[rep.ProfileName]++
+		for name, facet := range facets {
+			for _, value := range facet(rep) {
+				values[name][value]++
+			}
+		}
 		if rep.File == nil {
 			continue
 		}
 		out.SizeBytes += rep.File.SizeBytes
 		statuses[string(rep.History.Status)]++
-		qualities[rep.File.Quality.Name]++
-		codecs[codecOf(rep)]++
 		for _, f := range rep.Audit.Findings {
 			if f.Status == audit.Triggered {
 				rules[f.Rule]++
@@ -93,7 +95,10 @@ func (s *server) getSummary(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	slices.SortStableFunc(out.Rules, func(a, b ruleCountDTO) int { return b.Count - a.Count })
-	out.Profiles, out.Qualities, out.Codecs = sortedCounts(profiles), sortedCounts(qualities), sortedCounts(codecs)
+	out.Facets = make(map[string][]countDTO, len(facets))
+	for name, counts := range values {
+		out.Facets[name] = sortedCounts(counts)
+	}
 	s.writeJSON(w, http.StatusOK, out)
 }
 
@@ -109,7 +114,9 @@ func sortedCounts(counts map[string]int) []countDTO {
 	for value, n := range counts {
 		out = append(out, countDTO{value, n})
 	}
-	slices.SortFunc(out, func(a, b countDTO) int { return cmp.Compare(a.Value, b.Value) })
+	slices.SortFunc(out, func(a, b countDTO) int {
+		return cmp.Or(cmp.Compare(fold(a.Value), fold(b.Value)), cmp.Compare(a.Value, b.Value))
+	})
 	return out
 }
 
@@ -126,13 +133,6 @@ func (s *server) getRules(w http.ResponseWriter, _ *http.Request) {
 		out[i] = ruleDTO{rule.ID, rule.Label, s.severity(rule), rule.DefaultSeverity}
 	}
 	s.writeJSON(w, http.StatusOK, out)
-}
-
-func codecOf(rep scan.Report) string {
-	if rep.File.MediaInfo == nil || rep.File.MediaInfo.VideoCodec == "" {
-		return unknownCodec
-	}
-	return audit.CodecName(rep.File.MediaInfo.VideoCodec)
 }
 
 type findingDTO struct {
@@ -207,10 +207,15 @@ type movieListDTO struct {
 	Items    []movieDTO `json:"items"`
 }
 
+// excludePrefix turns a filter into its opposite: "not.tag=vo".
+const excludePrefix = "not."
+
 // listQuery is the decoded query string of GET /api/movies. A repeated filter
-// means "any of", different filters are combined.
+// means "any of", different filters are combined. An exclusion removes the
+// movies having any of its values, and keeps those having none.
 type listQuery struct {
-	verdicts, statuses, rules, profiles, qualities, codecs []string
+	include, exclude  map[string][]string // by filter name
+	size, year, score bounds
 
 	search         string
 	compare        func(a, b scan.Report) int
@@ -243,22 +248,30 @@ func lastRedownload(r scan.Report) time.Time {
 	return time.Time{}
 }
 
+// knownValues checks the filters whose values are fixed.
+var knownValues = map[string]func(string) bool{
+	"verdict": func(v string) bool { return slices.Contains(audit.Verdicts, audit.Verdict(v)) },
+	"history": func(v string) bool { return slices.Contains(history.Statuses, history.Status(v)) },
+	"rule": func(v string) bool {
+		return slices.ContainsFunc(audit.Rules, func(r audit.Rule) bool { return string(r.ID) == v })
+	},
+}
+
 func parseListQuery(q url.Values) (listQuery, error) {
-	out := listQuery{verdicts: q["verdict"], statuses: q["history"], rules: q["rule"], profiles: q["profile"],
-		qualities: q["quality"], codecs: q["codec"], search: fold(strings.TrimSpace(q.Get("q")))}
-	for _, v := range out.verdicts {
-		if !slices.Contains(audit.Verdicts, audit.Verdict(v)) {
-			return out, fmt.Errorf("verdict inconnu : %q", v)
-		}
-	}
-	for _, v := range out.statuses {
-		if !slices.Contains(history.Statuses, history.Status(v)) {
-			return out, fmt.Errorf("historique inconnu : %q", v)
-		}
-	}
-	for _, v := range out.rules {
-		if !slices.ContainsFunc(audit.Rules, func(r audit.Rule) bool { return string(r.ID) == v }) {
-			return out, fmt.Errorf("règle inconnue : %q", v)
+	out := listQuery{include: map[string][]string{}, exclude: map[string][]string{},
+		search: fold(strings.TrimSpace(q.Get("q")))}
+	for name := range filters {
+		for param, target := range map[string]map[string][]string{name: out.include, excludePrefix + name: out.exclude} {
+			values := q[param]
+			if len(values) == 0 {
+				continue
+			}
+			for _, v := range values {
+				if known := knownValues[name]; known != nil && !known(v) {
+					return out, fmt.Errorf("valeur inconnue pour %s : %q", param, v)
+				}
+			}
+			target[name] = values
 		}
 	}
 	var ok bool
@@ -273,6 +286,11 @@ func parseListQuery(q url.Values) (listQuery, error) {
 		return out, fmt.Errorf("ordre inconnu : %q", order)
 	}
 	var err error
+	for name, target := range map[string]*bounds{"size": &out.size, "year": &out.year, "score": &out.score} {
+		if *target, err = parseBounds(q, name); err != nil {
+			return out, err
+		}
+	}
 	if out.page, err = positive(q, "page", 1, 1_000_000); err != nil {
 		return out, err
 	}
@@ -293,23 +311,33 @@ func positive(q url.Values, name string, def, limit int) (int, error) {
 }
 
 func (q listQuery) matches(rep scan.Report) bool {
-	accepts := func(wanted []string, value string) bool { return len(wanted) == 0 || slices.Contains(wanted, value) }
-	if !accepts(q.verdicts, string(rep.Audit.Verdict)) || !accepts(q.profiles, rep.ProfileName) {
-		return false
-	}
 	if q.search != "" && !strings.Contains(fold(rep.Movie.Title), q.search) &&
 		!strings.Contains(fold(rep.Movie.OriginalTitle), q.search) {
 		return false
 	}
-	if rep.File == nil {
-		// These filters describe a file.
-		return len(q.statuses)+len(q.rules)+len(q.qualities)+len(q.codecs) == 0
+	hasAny := func(name string, wanted []string) bool {
+		return slices.ContainsFunc(filters[name](rep), func(v string) bool { return slices.Contains(wanted, v) })
 	}
-	return accepts(q.statuses, string(rep.History.Status)) && accepts(q.qualities, rep.File.Quality.Name) &&
-		accepts(q.codecs, codecOf(rep)) &&
-		(len(q.rules) == 0 || slices.ContainsFunc(rep.Audit.Findings, func(f audit.Finding) bool {
-			return f.Status == audit.Triggered && slices.Contains(q.rules, string(f.Rule))
-		}))
+	for name, wanted := range q.include {
+		if !hasAny(name, wanted) {
+			return false
+		}
+	}
+	for name, unwanted := range q.exclude {
+		if hasAny(name, unwanted) {
+			return false
+		}
+	}
+	var size float64
+	score, scored := 0, false
+	if rep.File != nil {
+		size = float64(rep.File.SizeBytes) / 1e9
+		if rep.File.CustomFormatScore != nil {
+			score, scored = *rep.File.CustomFormatScore, true
+		}
+	}
+	return q.year.contains(float64(rep.Movie.Year), rep.Movie.Year > 0) &&
+		q.size.contains(size, rep.File != nil) && q.score.contains(float64(score), scored)
 }
 
 var accents = strings.NewReplacer("à", "a", "â", "a", "ä", "a", "á", "a", "ç", "c", "é", "e", "è", "e", "ê", "e",

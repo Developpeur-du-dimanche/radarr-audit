@@ -19,6 +19,7 @@ import (
 	"radarr-audit/internal/radarr"
 	"radarr-audit/internal/scan"
 	"radarr-audit/internal/store"
+	"radarr-audit/web"
 )
 
 func main() {
@@ -55,7 +56,7 @@ func run() (err error) {
 		return fmt.Errorf("écoute sur %s : %w", cfg.ListenAddr, err)
 	}
 	srv := &http.Server{
-		Handler: api.New(api.Options{Store: st, Scanner: scanner, Log: log,
+		Handler: api.New(api.Options{Store: st, Scanner: scanner, Log: log, Web: web.Files(), Done: ctx.Done(),
 			Analyzer: scan.NewAnalyzer(st, audit.DefaultSettings()), RadarrPublicURL: cfg.RadarrPublicURL,
 			AuthUser: cfg.AuthUser, AuthPassword: cfg.AuthPassword.Reveal()}),
 		ReadHeaderTimeout: 10 * time.Second,

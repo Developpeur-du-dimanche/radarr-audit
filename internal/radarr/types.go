@@ -61,7 +61,14 @@ type Movie struct {
 	TitleSlug        string    `json:"titleSlug"`
 	TmdbID           int       `json:"tmdbId"`
 	Tags             []int     `json:"tags"`
+	Genres           []string  `json:"genres"`
+	RootFolderPath   string    `json:"rootFolderPath"`
 	Added            time.Time `json:"added"`
+}
+
+type Tag struct {
+	ID    int    `json:"id"`
+	Label string `json:"label"`
 }
 
 type MovieFile struct {

@@ -25,6 +25,7 @@ type Radarr interface {
 	Status(ctx context.Context) (radarr.SystemStatus, error)
 	Movies(ctx context.Context) ([]radarr.Movie, error)
 	MovieFiles(ctx context.Context, movieIDs []int) ([]radarr.MovieFile, error)
+	Tags(ctx context.Context) ([]radarr.Tag, error)
 	QualityProfiles(ctx context.Context) ([]radarr.QualityProfile, error)
 	HistoryPage(ctx context.Context, page int) ([]radarr.HistoryRecord, int, error)
 	HistorySince(ctx context.Context, since time.Time) ([]radarr.HistoryRecord, error)
@@ -167,6 +168,11 @@ func (s *Scanner) collect(ctx context.Context, full bool) (store.Snapshot, error
 		return snap, fmt.Errorf("lecture des profils : %w", err)
 	}
 	snap.Profiles = mapSlice(profiles, mapProfile)
+	tags, err := s.client.Tags(ctx)
+	if err != nil {
+		return snap, fmt.Errorf("lecture des tags : %w", err)
+	}
+	snap.Tags = mapSlice(tags, func(t radarr.Tag) store.Tag { return store.Tag{ID: t.ID, Label: t.Label} })
 	movies, err := s.client.Movies(ctx)
 	if err != nil {
 		return snap, fmt.Errorf("lecture des films : %w", err)

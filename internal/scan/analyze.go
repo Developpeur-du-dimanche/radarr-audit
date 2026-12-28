@@ -1,6 +1,7 @@
 package scan
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strconv"
@@ -18,6 +19,7 @@ type Report struct {
 	Movie       store.Movie
 	File        *store.MovieFile // nil = no file
 	ProfileName string
+	Tags        []string // labels
 	Audit       audit.Result
 	History     history.Result
 	Events      []store.HistoryEvent // oldest first
@@ -39,9 +41,17 @@ func Analyze(lib store.Library, settings audit.Settings) []Report {
 		events[e.MovieID] = append(events[e.MovieID], e)
 	}
 
+	tags := make(map[int]string, len(lib.Tags))
+	for _, t := range lib.Tags {
+		tags[t.ID] = t.Label
+	}
+
 	reports := make([]Report, len(lib.Movies))
 	for i, m := range lib.Movies {
 		r := Report{Movie: m, File: files[m.ID], Events: events[m.ID]}
+		for _, id := range m.Tags {
+			r.Tags = append(r.Tags, cmp.Or(tags[id], "n° "+strconv.Itoa(id)))
+		}
 		var profile *audit.Profile
 		var ranks map[int]int
 		if p, ok := profiles[m.QualityProfileID]; ok {

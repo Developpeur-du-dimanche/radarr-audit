@@ -266,6 +266,12 @@ func resolutionOf(width, height int) (Resolution, bool) {
 	return SD, true
 }
 
+// ResolutionName classifies actual dimensions, "" meaning unknown.
+func ResolutionName(width, height int) string {
+	name, _ := resolutionOf(width, height)
+	return string(name)
+}
+
 func checkResolutionMismatch(_ Movie, f File, _ *Profile, _ Settings) Finding {
 	switch {
 	case f.Media == nil:
