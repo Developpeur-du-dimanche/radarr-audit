@@ -32,7 +32,7 @@ type Server struct {
 // New loads the fixtures from dir (testdata/radarr).
 func New(dir string) (*Server, error) {
 	s := &Server{mux: http.NewServeMux(), fixtures: map[string][]object{}, failing: map[string]int{}}
-	for _, name := range []string{"movie", "moviefile", "qualityprofile", "history"} {
+	for _, name := range []string{"movie", "moviefile", "qualityprofile", "tag", "history"} {
 		raw, err := os.ReadFile(filepath.Join(dir, name+".json")) // #nosec G304 -- development tool
 		if err != nil {
 			return nil, err
@@ -48,6 +48,7 @@ func New(dir string) (*Server, error) {
 	})
 	s.mux.HandleFunc("GET /api/v3/movie", s.list("movie", nil))
 	s.mux.HandleFunc("GET /api/v3/qualityprofile", s.list("qualityprofile", nil))
+	s.mux.HandleFunc("GET /api/v3/tag", s.list("tag", nil))
 	s.mux.HandleFunc("GET /api/v3/moviefile", s.list("moviefile", func(r *http.Request, o object) bool {
 		return slices.Contains(r.URL.Query()["movieId"], strconv.Itoa(number(o["movieId"])))
 	}))

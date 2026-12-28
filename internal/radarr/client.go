@@ -95,6 +95,11 @@ func (c *Client) QualityProfiles(ctx context.Context) ([]QualityProfile, error) 
 	return getJSON[[]QualityProfile](ctx, c, "/api/v3/qualityprofile", nil)
 }
 
+// Tags lists every tag.
+func (c *Client) Tags(ctx context.Context) ([]Tag, error) {
+	return getJSON[[]Tag](ctx, c, "/api/v3/tag", nil)
+}
+
 // HistoryPage returns one page (starting at 1) of the history, oldest first,
 // and the total number of records.
 func (c *Client) HistoryPage(ctx context.Context, page int) ([]HistoryRecord, int, error) {

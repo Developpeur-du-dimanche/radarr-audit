@@ -7,6 +7,7 @@ type Snapshot struct {
 	Source        string // Radarr URL
 	RadarrVersion string
 	Profiles      []QualityProfile
+	Tags          []Tag
 	Movies        []Movie
 	Files         []MovieFile
 	History       []HistoryEvent
@@ -66,7 +67,14 @@ type Movie struct {
 	TitleSlug        string
 	TmdbID           int
 	Tags             []int
+	Genres           []string
+	RootFolder       string
 	AddedAt          time.Time
+}
+
+type Tag struct {
+	ID    int
+	Label string
 }
 
 type MovieFile struct {

@@ -65,6 +65,7 @@ func mapMovie(m radarr.Movie) store.Movie {
 		OriginalLanguage: mapLanguage(m.OriginalLanguage), Year: m.Year, RuntimeMinutes: m.Runtime,
 		QualityProfileID: m.QualityProfileID, Monitored: m.Monitored, TitleSlug: m.TitleSlug,
 		TmdbID: m.TmdbID, Tags: append([]int{}, m.Tags...), AddedAt: m.Added,
+		Genres: append([]string{}, m.Genres...), RootFolder: m.RootFolderPath,
 	}
 }
 

@@ -2,6 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -25,9 +28,10 @@ func sampleSnapshot() Snapshot {
 		Source: "http://a", RadarrVersion: "6", HistoryMode: HistoryFull, HistoryComplete: true,
 		Profiles: []QualityProfile{{ID: 1, Name: "HD", Cutoff: 7, Items: []ProfileItem{
 			{ID: 7, Name: "Bluray-1080p", Allowed: true, Qualities: []Quality{{ID: 7, Name: "Bluray-1080p"}}}}}},
+		Tags: []Tag{{ID: 3, Label: "vo"}},
 		Movies: []Movie{
-			{ID: 1, Title: "Un", Tags: []int{3}, QualityProfileID: 1, AddedAt: t0},
-			{ID: 2, Title: "Deux", Tags: []int{}, QualityProfileID: 1, AddedAt: t0},
+			{ID: 1, Title: "Un", Tags: []int{3}, Genres: []string{"Drama"}, RootFolder: "/movies", QualityProfileID: 1, AddedAt: t0},
+			{ID: 2, Title: "Deux", Tags: []int{}, Genres: []string{}, QualityProfileID: 1, AddedAt: t0},
 		},
 		Files: []MovieFile{
 			{ID: 10, MovieID: 1, SizeBytes: 5 << 30, AddedAt: t0, Languages: []string{"French"}, CustomFormats: []string{},
@@ -63,7 +67,7 @@ func TestSnapshotRoundTrip(t *testing.T) {
 	if err := complete(t, s, snap); err != nil {
 		t.Fatal(err)
 	}
-	want := Library{Profiles: snap.Profiles, Movies: snap.Movies, Files: snap.Files, History: snap.History}
+	want := Library{Profiles: snap.Profiles, Tags: snap.Tags, Movies: snap.Movies, Files: snap.Files, History: snap.History}
 	if got := load(t, s); !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
 	}
@@ -189,5 +193,32 @@ func TestNewerDatabaseIsRefused(t *testing.T) {
 	if s, err := Open(ctx, dir); err == nil {
 		_ = s.Close()
 		t.Fatal("a newer database must be refused")
+	}
+}
+
+// A database from an earlier version must keep its scan.
+func TestMigrationKeepsExistingMovies(t *testing.T) {
+	ctx, dir := context.Background(), t.TempDir()
+	db, err := sql.Open("sqlite", filepath.Join(dir, dbFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := migrations.ReadFile("migrations/0001_init.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.ExecContext(ctx, string(script)+`;
+		INSERT INTO movies VALUES (1, 'Un', '', 'un', 'French', 2000, 90, 1, 1, '1', 1, '[]', '2025-01-01T00:00:00.000Z');
+		PRAGMA user_version = 1`)
+	if err := errors.Join(err, db.Close()); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	if movies := load(t, s).Movies; len(movies) != 1 || movies[0].Title != "Un" || movies[0].Genres == nil {
+		t.Errorf("movies = %+v", movies)
 	}
 }

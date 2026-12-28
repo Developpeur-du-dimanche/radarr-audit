@@ -98,7 +98,7 @@ func (s *Store) HistoryCursor(ctx context.Context, source string) (time.Time, er
 // successful, all in one transaction.
 func (s *Store) CompleteScan(ctx context.Context, id int64, finishedAt time.Time, snap Snapshot) error {
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		for _, table := range []string{"movie_files", "movies", "quality_profiles"} {
+		for _, table := range []string{"movie_files", "movies", "quality_profiles", "tags"} {
 			if _, err := tx.ExecContext(ctx, "DELETE FROM "+table); err != nil { // #nosec G202 -- constant names
 				return err
 			}
@@ -139,12 +139,18 @@ func insertSnapshot(ctx context.Context, tx *sql.Tx, snap Snapshot) error {
 	if err != nil {
 		return fmt.Errorf("profils : %w", err)
 	}
+	err = insertAll(ctx, tx, "INSERT INTO tags (id, label) VALUES (?, ?)", snap.Tags,
+		func(t Tag) []any { return []any{t.ID, t.Label} })
+	if err != nil {
+		return fmt.Errorf("tags : %w", err)
+	}
 	err = insertAll(ctx, tx, `INSERT INTO movies
 		(id, title, original_title, sort_title, original_language, year, runtime_minutes,
-		 quality_profile_id, monitored, title_slug, tmdb_id, tags, added_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, snap.Movies, func(m Movie) []any {
+		 quality_profile_id, monitored, title_slug, tmdb_id, tags, added_at, genres, root_folder)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, snap.Movies, func(m Movie) []any {
 		return []any{m.ID, m.Title, m.OriginalTitle, m.SortTitle, m.OriginalLanguage, m.Year, m.RuntimeMinutes,
-			m.QualityProfileID, m.Monitored, m.TitleSlug, m.TmdbID, jsonValue{m.Tags}, formatTime(m.AddedAt)}
+			m.QualityProfileID, m.Monitored, m.TitleSlug, m.TmdbID, jsonValue{m.Tags}, formatTime(m.AddedAt),
+			jsonValue{m.Genres}, m.RootFolder}
 	})
 	if err != nil {
 		return fmt.Errorf("films : %w", err)

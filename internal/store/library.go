@@ -10,6 +10,7 @@ import (
 // Library is the stored result of the last successful scan.
 type Library struct {
 	Profiles []QualityProfile
+	Tags     []Tag
 	Movies   []Movie
 	Files    []MovieFile
 	History  []HistoryEvent // oldest first
@@ -36,13 +37,21 @@ func (s *Store) LoadLibrary(ctx context.Context) (Library, error) {
 		return lib, fmt.Errorf("lecture des profils : %w", err)
 	}
 
+	lib.Tags, err = queryAll(ctx, tx, "SELECT id, label FROM tags ORDER BY id",
+		func(scan scanFunc) (t Tag, err error) { return t, scan(&t.ID, &t.Label) })
+	if err != nil {
+		return lib, fmt.Errorf("lecture des tags : %w", err)
+	}
+
 	lib.Movies, err = queryAll(ctx, tx, `SELECT id, title, original_title, sort_title, original_language, year,
-		runtime_minutes, quality_profile_id, monitored, title_slug, tmdb_id, tags, added_at FROM movies ORDER BY id`,
+		runtime_minutes, quality_profile_id, monitored, title_slug, tmdb_id, tags, added_at,
+		genres, root_folder FROM movies ORDER BY id`,
 		func(scan scanFunc) (m Movie, err error) {
-			var tags, added string
+			var tags, added, genres string
 			err = scan(&m.ID, &m.Title, &m.OriginalTitle, &m.SortTitle, &m.OriginalLanguage, &m.Year,
-				&m.RuntimeMinutes, &m.QualityProfileID, &m.Monitored, &m.TitleSlug, &m.TmdbID, &tags, &added)
-			if err = decode(err, field{tags, &m.Tags}); err == nil {
+				&m.RuntimeMinutes, &m.QualityProfileID, &m.Monitored, &m.TitleSlug, &m.TmdbID, &tags, &added,
+				&genres, &m.RootFolder)
+			if err = decode(err, field{tags, &m.Tags}, field{genres, &m.Genres}); err == nil {
 				m.AddedAt, err = parseTime(added)
 			}
 			return m, err
