@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -71,7 +72,7 @@ func TestVerdictsOnFixtures(t *testing.T) {
 	summary := get[summaryDTO](t, h, "/api/summary")
 	check := func(param string, counts []countDTO) {
 		for _, c := range counts {
-			path := "/api/movies?" + param + "=" + strings.ReplaceAll(c.Value, " ", "+")
+			path := "/api/movies?" + param + "=" + url.QueryEscape(c.Value)
 			if got := get[movieListDTO](t, h, path).Total; got != c.Count {
 				t.Errorf("%s: %d movies, summary says %d", path, got, c.Count)
 			}
@@ -79,9 +80,15 @@ func TestVerdictsOnFixtures(t *testing.T) {
 	}
 	check("verdict", summary.Verdicts)
 	check("history", summary.History)
-	check("profile", summary.Profiles)
-	check("quality", summary.Qualities)
-	check("codec", summary.Codecs)
+	if len(summary.Facets) != len(facets) {
+		t.Errorf("facets = %v", summary.Facets)
+	}
+	for name, counts := range summary.Facets {
+		if len(counts) == 0 {
+			t.Errorf("%s: no value on the fixtures", name)
+		}
+		check(name, counts)
+	}
 	for _, r := range summary.Rules {
 		check("rule", []countDTO{{string(r.Rule), r.Count}})
 	}
@@ -100,6 +107,24 @@ func TestListMovies(t *testing.T) {
 		"quality=CAM&verdict=OK":                      {},
 		"sort=size&order=desc&pageSize=2":             {9, 1},
 		"sort=size&order=desc&pageSize=2&page=2":      {7, 8},
+		"resolution=SD":                               {3},
+		"audio=fra&audio=inconnu&verdict=REDOWNLOAD":  {3, 4},
+		"audio=eng":                                   {1, 2, 7},
+		"language=French":                             {9, 3},
+		"hdr=SDR&codec=HEVC":                          {8, 1},
+		"group=GRPA":                                  {2, 7},
+		"outcome=IMPROVED":                            {9, 1},
+		"monitored=false":                             {},
+		"tag=vo":                                      {9, 2},
+		"tag=patrimoine&tag=vo&genre=Drama":           {9},
+		"rootFolder=/classiques":                      {9},
+		"sizeMin=8&sizeMax=9":                         {1},
+		"sizeMin=1.4&sizeMax=1.4":                     {3},
+		"yearMax=1996":                                {9, 3},
+		"yearMin=2024":                                {6, 4},
+		"scoreMax=-1":                                 {2},
+		"scoreMin=1":                                  {8, 1},
+		"sizeMin=9&sizeMax=1":                         {},
 		"page=50":                                     {},
 	}
 	for query, want := range tests {
@@ -111,7 +136,7 @@ func TestListMovies(t *testing.T) {
 			t.Errorf("%s = %v, want %v", query, ids, want)
 		}
 	}
-	for _, query := range []string{"verdict=BAD", "history=x", "rule=x", "sort=x", "order=x", "page=0", "pageSize=9999", "page=a"} {
+	for _, query := range []string{"verdict=BAD", "history=x", "rule=x", "sort=x", "order=x", "page=0", "pageSize=9999", "sizeMin=x", "yearMax=NaN", "page=a"} {
 		if w := request(h, "GET", "/api/movies?"+query, nil); w.Code != 400 {
 			t.Errorf("%s = %d", query, w.Code)
 		}
