@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"time"
 
 	"radarr-audit/internal/scan"
@@ -16,11 +17,13 @@ import (
 
 // Options holds the dependencies of the HTTP handler.
 type Options struct {
-	Store        *store.Store
-	Scanner      *scan.Scanner
-	Log          *slog.Logger
-	AuthUser     string // empty = no authentication
-	AuthPassword string
+	Store           *store.Store
+	Scanner         *scan.Scanner
+	Analyzer        *scan.Analyzer
+	RadarrPublicURL *url.URL
+	Log             *slog.Logger
+	AuthUser        string // empty = no authentication
+	AuthPassword    string
 }
 
 type server struct{ Options }
@@ -32,6 +35,10 @@ func New(opts Options) http.Handler {
 	private := http.NewServeMux()
 	private.HandleFunc("GET /api/scan", s.getScan)
 	private.HandleFunc("POST /api/scan", s.startScan)
+	private.HandleFunc("GET /api/summary", s.getSummary)
+	private.HandleFunc("GET /api/rules", s.getRules)
+	private.HandleFunc("GET /api/movies", s.listMovies)
+	private.HandleFunc("GET /api/movies/{id}", s.getMovie)
 
 	root := http.NewServeMux()
 	root.HandleFunc("GET /healthz", s.health) // no auth: used by Docker

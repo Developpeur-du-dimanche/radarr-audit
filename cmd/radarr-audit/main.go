@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"radarr-audit/internal/api"
+	"radarr-audit/internal/audit"
 	"radarr-audit/internal/config"
 	"radarr-audit/internal/radarr"
 	"radarr-audit/internal/scan"
@@ -55,6 +56,7 @@ func run() (err error) {
 	}
 	srv := &http.Server{
 		Handler: api.New(api.Options{Store: st, Scanner: scanner, Log: log,
+			Analyzer: scan.NewAnalyzer(st, audit.DefaultSettings()), RadarrPublicURL: cfg.RadarrPublicURL,
 			AuthUser: cfg.AuthUser, AuthPassword: cfg.AuthPassword.Reveal()}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"radarr-audit/internal/audit"
 	"radarr-audit/internal/radarr"
 	"radarr-audit/internal/radarrtest"
 	"radarr-audit/internal/scan"
@@ -36,7 +37,8 @@ func newHandler(t *testing.T, user, password string) http.Handler {
 	log := slog.New(slog.DiscardHandler)
 	scanner := scan.New(radarr.New(base, radarrtest.APIKey), st, srv.URL, log)
 	t.Cleanup(scanner.Close)
-	return New(Options{Store: st, Scanner: scanner, Log: log, AuthUser: user, AuthPassword: password})
+	return New(Options{Store: st, Scanner: scanner, Log: log,
+		Analyzer: scan.NewAnalyzer(st, audit.DefaultSettings()), RadarrPublicURL: base, AuthUser: user, AuthPassword: password})
 }
 
 func request(h http.Handler, method, path string, edit func(*http.Request)) *httptest.ResponseRecorder {
