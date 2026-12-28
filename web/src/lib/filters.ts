@@ -2,7 +2,7 @@
 
 export const mainKeys = ['verdict', 'history', 'rule', 'profile', 'quality', 'codec'] as const
 export const extraKeys = [
-  'resolution', 'hdr', 'audio', 'language', 'group', 'outcome', 'monitored', 'tag', 'genre', 'rootFolder',
+  'resolution', 'hdr', 'audio', 'language', 'group', 'outcome', 'monitored', 'tag', 'genre', 'rootFolder', 'accepted',
 ] as const
 export const filterKeys = [...mainKeys, ...extraKeys] as const
 export type FilterKey = (typeof filterKeys)[number]

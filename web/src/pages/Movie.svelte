@@ -16,14 +16,30 @@
     void scan.version
     return load()
   })
-  const by = (data: MovieDetail, status: Finding['status']) => data.allFindings.filter((f) => f.status === status)
+  const by = (data: MovieDetail, status: Finding['status'], accepted = false) =>
+    data.allFindings.filter((f) => f.status === status && (f.status !== 'triggered' || (f.accepted ?? false) === accepted))
+
+  let error = $state('')
+  /** An empty rule means the whole movie. */
+  async function setAccepted(movieId: number, rule: string, accepted: boolean) {
+    error = ''
+    try {
+      await (accepted ? api.accept(movieId, rule) : api.unaccept(movieId, rule))
+    } catch (e) {
+      error = (e as Error).message
+    }
+    load()
+  }
 </script>
 
 <svelte:head><title>{movie.data?.title ?? 'Film'} · radarr-audit</title></svelte:head>
 
-{#snippet finding(f: Finding)}
+{#snippet finding(movieId: number, f: Finding)}
   <li class="finding">
-    <div class="row"><h3>{f.label}</h3><Badge label={severities[f.severity]} /></div>
+    <div class="row">
+      <h3>{f.label}</h3><Badge label={severities[f.severity]} />
+      <button class="quiet" onclick={() => setAccepted(movieId, f.rule, true)} aria-label="Ignorer : {f.label}">Ignorer</button>
+    </div>
     <dl class="facts">
       <div><dt>Constaté</dt><dd class="break">{f.observed}</dd></div>
       <div><dt>Attendu</dt><dd class="break">{f.expected}</dd></div>
@@ -45,6 +61,7 @@
   <LoadState resource={movie} retry={load}>
     {#snippet children(data)}
       {const triggered = $derived(by(data, 'triggered'))}
+      {const ignored = $derived(by(data, 'triggered', true))}
       {const skipped = $derived(by(data, 'not_evaluable'))}
       {const passed = $derived(by(data, 'passed'))}
       <div class="stack head">
@@ -70,11 +87,35 @@
 
       {#if data.file && data.fileDetails}
         <section class="card">
-          <h2>Constats</h2>
+          <div class="row title">
+            <h2>Constats</h2>
+            {#if triggered.length}<button class="quiet" onclick={() => setAccepted(data.id, '', true)}>Accepter ce fichier tel quel</button>{/if}
+          </div>
+          {#if error}<p role="alert" class="break">✕ {error}</p>{/if}
+          {#if data.accepted}
+            <div class="row accepted">
+              <p>✓ Vous acceptez ce fichier tel quel. Il sera de nouveau audité si le fichier change.</p>
+              <button class="quiet" onclick={() => setAccepted(data.id, '', false)}>Ne plus accepter</button>
+            </div>
+          {/if}
           {#if triggered.length}
-            <ul class="stack">{#each triggered as f (f.rule)}{@render finding(f)}{/each}</ul>
+            <ul class="stack">{#each triggered as f (f.rule)}{@render finding(data.id, f)}{/each}</ul>
           {:else}
-            <p>Aucun défaut relevé.</p>
+            <p>{ignored.length ? 'Aucun autre défaut relevé.' : 'Aucun défaut relevé.'}</p>
+          {/if}
+          {#if ignored.length}
+            <details open>
+              <summary>{plural(ignored.length, 'constat ignoré', 'constats ignorés')}</summary>
+              <ul class="plain">
+                {#each ignored as f (f.rule)}
+                  <li class="row">
+                    <span class="break">– <strong>{f.label}</strong> : {f.observed}</span>
+                    {#if !data.accepted}<button class="quiet" onclick={() => setAccepted(data.id, f.rule, false)} aria-label="Ne plus ignorer : {f.label}">Ne plus ignorer</button>{/if}
+                  </li>
+                {/each}
+              </ul>
+              <p class="muted small">Sans effet sur le verdict tant que le fichier reste le même.</p>
+            </details>
           {/if}
           {#if skipped.length}
             <details open={data.verdict === 'UNKNOWN'}>
@@ -193,6 +234,9 @@
 
 <style>
   .head { gap: .6rem; }
+  .title { justify-content: space-between; margin-bottom: .75rem; }
+  .title h2 { margin: 0; }
+  .accepted { margin-bottom: .75rem; }
   .finding + .finding { border-top: 1px solid var(--line); padding-top: 1rem; }
   .finding { display: grid; gap: .4rem; }
   .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .75rem 1.25rem; margin: 0; }

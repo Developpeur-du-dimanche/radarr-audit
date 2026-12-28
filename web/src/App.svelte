@@ -7,6 +7,7 @@
   import Downloads from './pages/Downloads.svelte'
   import Library from './pages/Library.svelte'
   import MoviePage from './pages/Movie.svelte'
+  import Settings from './pages/Settings.svelte'
 
   type Theme = 'auto' | 'light' | 'dark'
   const themeKey = 'radarr-audit-theme'
@@ -23,7 +24,7 @@
   const movieId = $derived(/^\/films\/(\d+)\/?$/.exec(router.path)?.[1])
   const running = $derived(Object.keys(scan.downloads).length)
   const page = $derived(
-    router.path === '/' ? 'dashboard' : router.path === '/bibliotheque' ? 'library' : router.path === '/telechargements' ? 'downloads' : movieId ? 'movie' : 'unknown',
+    router.path === '/' ? 'dashboard' : router.path === '/bibliotheque' ? 'library' : router.path === '/telechargements' ? 'downloads' : router.path === '/reglages' ? 'settings' : movieId ? 'movie' : 'unknown',
   )
 </script>
 
@@ -37,6 +38,7 @@
       <a href="/" aria-current={page === 'dashboard' ? 'page' : undefined}>Tableau de bord</a>
       <a href="/bibliotheque" aria-current={page === 'library' ? 'page' : undefined}>Bibliothèque</a>
       <a href="/telechargements" aria-current={page === 'downloads' ? 'page' : undefined}>Téléchargements{#if running}&nbsp;<span class="count">{running}<span class="sr-only"> en cours</span></span>{/if}</a>
+      <a href="/reglages" aria-current={page === 'settings' ? 'page' : undefined}>Réglages</a>
     </nav>
     <label class="theme">
       <span class="sr-only">Thème</span>
@@ -57,6 +59,8 @@
     <Library />
   {:else if page === 'downloads'}
     <Downloads />
+  {:else if page === 'settings'}
+    <Settings />
   {:else if movieId}
     {#key movieId}<MoviePage id={movieId} />{/key}
   {:else}

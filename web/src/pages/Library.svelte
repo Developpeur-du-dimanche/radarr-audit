@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { api, type HistoryStatus, type MovieList, type Outcome, type Summary, type Verdict } from '../lib/api'
+  import { SvelteMap } from 'svelte/reactivity'
+  import { api, type Batch, type HistoryStatus, type MovieList, type Outcome, type Summary, type Verdict } from '../lib/api'
   import Badge from '../lib/Badge.svelte'
   import { 
     change, extraKeys, filterKeys, mainKeys, parseQuery, rangeKeys, setRange, toggle, toSearch,
@@ -27,6 +28,32 @@
     void scan.version
     return summary.load(api.summary)
   })
+
+  // Grouped search: only what is ticked one by one, across pages and filters.
+  const selected = new SvelteMap<number, string>()
+  const batch = new Resource<Batch>()
+  $effect(() => batch.load(api.batch))
+  const maxMovies = $derived(batch.data?.maxMovies ?? 20)
+  let dialog: HTMLDialogElement
+  let batchError = $state('')
+  let sending = $state(false)
+  function select(id: number, title: string, on: boolean) {
+    if (on) selected.set(id, title)
+    else selected.delete(id)
+  }
+  async function startBatch() {
+    if (sending) return
+    sending = true
+    batchError = ''
+    try {
+      await api.startBatch([...selected.keys()])
+      dialog.close()
+      router.go('/telechargements')
+    } catch (error) {
+      batchError = (error as Error).message
+    }
+    sending = false
+  }
 
   // The field is typed freely, then copied to the URL after a pause.
   let text = $state(parseQuery(router.search).q)
@@ -55,6 +82,7 @@
     verdict: 'Verdict', history: 'Historique', rule: 'Constat', profile: 'Profil', quality: 'Qualité', codec: 'Codec',
     resolution: 'Résolution réelle', hdr: 'HDR', audio: 'Langue audio', language: 'Langue originale', group: 'Groupe',
     outcome: 'Dernier retéléchargement', monitored: 'Suivi Radarr', tag: 'Tag', genre: 'Genre', rootFolder: 'Dossier racine',
+    accepted: 'Exceptions',
   }
   const ranges: Record<RangeKey, { title: string; unit: string; step: string }> = {
     size: { title: 'Taille', unit: ' Go', step: 'any' },
@@ -72,6 +100,7 @@
     if (value === '') return key === 'profile' ? 'Profil introuvable' : 'Sans tag'
     if (value === 'inconnu' && key !== 'tag') return 'Inconnu'
     if (key === 'outcome') return outcomes[value as Outcome]?.text ?? value
+    if (key === 'accepted') return value === 'true' ? 'Avec constats ignorés' : 'Sans exception'
     if (key === 'monitored') return value === 'true' ? 'Surveillé' : 'Non surveillé'
     if (key === 'audio' || key === 'language') return languageLabel(value)
     if (key === 'hdr') return dynamicRangeLabel(value)
@@ -229,19 +258,27 @@
       {:else}
         <table>
           <thead>
-            <tr><th>Film</th><th>Verdict</th><th>Constats</th><th>Fichier</th><th>Historique</th></tr>
+            <tr><th><span class="sr-only">Sélection</span></th><th>Film</th><th>Verdict</th><th>Constats</th><th>Fichier</th><th>Historique</th></tr>
           </thead>
           <tbody>
             {#each data.items as movie (movie.id)}
               {const notable = $derived(movie.findings.filter((f) => f.severity !== 'info'))}
               <tr>
+                <td class="pick">
+                  <input type="checkbox" aria-label="Sélectionner {movie.title}" checked={selected.has(movie.id)}
+                    disabled={!selected.has(movie.id) && selected.size >= maxMovies}
+                    onchange={(e) => select(movie.id, movie.title, e.currentTarget.checked)} />
+                </td>
                 <td class="title">
                   <a href="/films/{movie.id}">{movie.title}</a>
                   {const download = $derived(scan.downloads[movie.id])}
                   {#if download}<Badge label={actionStates[download]} title="Téléchargement demandé depuis radarr-audit" />{/if}
                   <span class="muted small">{movie.year || 'année inconnue'}</span>
                 </td>
-                <td><Badge label={verdicts[movie.verdict]} title={verdicts[movie.verdict].help} /></td>
+                <td>
+                  <Badge label={verdicts[movie.verdict]} title={verdicts[movie.verdict].help} />
+                  {#if movie.accepted}<span class="muted small finding">accepté tel quel</span>{/if}
+                </td>
                 <td data-label="Constats">
                   {#each notable as finding (finding.rule)}
                     <span class="finding small" title="{severities[finding.severity].text} : {finding.observed}">
@@ -283,10 +320,38 @@
       {/if}
     {/snippet}
   </LoadState>
+
+  {#if selected.size}
+    <div class="card row selection" role="region" aria-label="Sélection">
+      <p role="status"><strong>{plural(selected.size, 'film sélectionné', 'films sélectionnés')}</strong> <span class="muted small">({maxMovies} au maximum)</span></p>
+      <button onclick={() => selected.clear()}>Tout désélectionner</button>
+      <button class="primary" onclick={() => { batchError = ''; batch.load(api.batch); dialog.showModal() }}>Recherche automatique…</button>
+    </div>
+  {/if}
 </div>
+
+<dialog bind:this={dialog} aria-labelledby="groupe">
+  <div class="stack">
+    <h2 id="groupe">Rechercher {plural(selected.size, 'film')} avec Radarr ?</h2>
+    <p>Radarr cherche les films un par un et télécharge seul ce qu’il considère comme une amélioration selon leur profil.</p>
+    <p class="notice"><span aria-hidden="true">!</span> Pour un film qui respecte déjà son profil, <strong>il est normal que rien ne se passe</strong> : choisir une release depuis sa fiche.</p>
+    <ul class="names small">{#each selected as [id, title] (id)}<li>{title}</li>{/each}</ul>
+    {#if batch.data}<p class="muted small">Pause de {batch.data.delaySeconds} secondes entre deux films, pour ménager les indexeurs. L’opération peut être annulée depuis la page Téléchargements.</p>{/if}
+    {#if batchError}<p role="alert" class="break"><span aria-hidden="true">✕</span> {batchError}</p>{/if}
+    <div class="row buttons">
+      <button onclick={() => dialog.close()}>Annuler</button>
+      <button class="primary" disabled={sending} onclick={startBatch}>Rechercher {plural(selected.size, 'film')}</button>
+    </div>
+  </div>
+</dialog>
 
 <style>
   .tools { gap: .75rem; }
+  .selection { position: sticky; bottom: .75rem; z-index: 4; box-shadow: 0 6px 20px rgb(0 0 0 / .25); }
+  .selection p { margin-right: auto; }
+  .names { list-style: disc; padding-left: 1.4rem; max-height: 12rem; overflow: auto; }
+  .pick { width: 1%; }
+  .pick input { width: 1.15rem; height: 1.15rem; }
   .search { flex: 1 1 14rem; }
   .search input { width: 100%; }
   details { position: relative; }
