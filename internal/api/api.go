@@ -14,6 +14,7 @@ import (
 
 	"radarr-audit/internal/download"
 	"radarr-audit/internal/scan"
+	"radarr-audit/internal/settings"
 	"radarr-audit/internal/store"
 )
 
@@ -25,6 +26,7 @@ type Options struct {
 	Scanner         *scan.Scanner
 	Analyzer        *scan.Analyzer
 	Downloads       *download.Service
+	Settings        *settings.Manager
 	RadarrPublicURL *url.URL
 	Log             *slog.Logger
 	AuthUser        string // empty = no authentication
@@ -50,6 +52,14 @@ func New(opts Options) http.Handler {
 	private.HandleFunc("POST /api/movies/{id}/grab", s.grab)
 	private.HandleFunc("POST /api/movies/{id}/auto-search", s.autoSearch)
 	private.HandleFunc("GET /api/actions", s.listActions)
+	private.HandleFunc("POST /api/movies/{id}/exceptions", s.addException)
+	private.HandleFunc("DELETE /api/movies/{id}/exceptions", s.removeException)
+	private.HandleFunc("GET /api/batch", s.getBatch)
+	private.HandleFunc("POST /api/batch", s.startBatch)
+	private.HandleFunc("DELETE /api/batch", s.cancelBatch)
+	private.HandleFunc("GET /api/settings", s.getSettings)
+	private.HandleFunc("PUT /api/settings", s.saveSettings)
+	private.HandleFunc("POST /api/settings/preview", s.previewSettings)
 	private.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		s.writeError(w, http.StatusNotFound, "route inconnue")
 	})

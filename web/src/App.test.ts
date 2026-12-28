@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.svelte'
-import type { Action, Finding, Movie, MovieDetail, MovieDownload, Release, ScanState, Summary } from './lib/api'
+import type { Action, Finding, Movie, MovieDetail, MovieDownload, Release, ScanState, SettingsPage, SettingsValues, Summary } from './lib/api'
 import { router } from './lib/router.svelte'
 import { scan } from './lib/scan.svelte'
 
 const lastScan = { id: 1, startedAt: '2025-06-01T10:00:00Z', finishedAt: '2025-06-01T10:01:00Z', movies: 1, movieFiles: 1, historyEvents: 0 }
 const movie: Movie = {
-  id: 2, title: 'Nuit Sans Lune', year: 2018, profile: 'HD FR', verdict: 'REDOWNLOAD', history: 'NEVER', redownloads: 0,
+  id: 2, title: 'Nuit Sans Lune', year: 2018, profile: 'HD FR', verdict: 'REDOWNLOAD', accepted: false, history: 'NEVER', redownloads: 0,
   lastRedownloadAt: null,
   findings: [{ rule: 'missing_french', label: 'Piste française absente', severity: 'critical', status: 'triggered', observed: 'pistes : eng', expected: 'au moins une piste française' }],
   file: { quality: 'WEBDL-1080p', codec: 'H.264', width: 1920, height: 1080, sizeBytes: 4.1e9, customFormatScore: null, addedAt: '2025-06-01T10:00:00Z' },
@@ -43,6 +43,22 @@ const action: Action = {
   before: { quality: 'WEBDL-1080p', codec: 'H.264', width: 1920, height: 1080, sizeBytes: 4.1e9, score: 0, verdict: 'REDOWNLOAD', problems: ['Piste française absente'] }, after: null,
 }
 
+const limits = { SD: { min: 1, max: 2 }, '720p': { min: 1, max: 2 }, '1080p': { min: 1, max: 2 }, '2160p': { min: 1, max: 2 } }
+const values: SettingsValues = {
+  audit: {
+    severities: { missing_french: 'critical', h264: 'info' }, minDurationRatio: 0.85, originalVersionTags: [], preferHevc: true, maxHevcSizeRatio: 1.5,
+    bitrates: { h264: limits, hevc: limits, av1: limits, legacy: limits },
+  },
+  bulkDelaySeconds: 30,
+}
+const settingsPage: SettingsPage = {
+  current: values, defaults: { ...values, bulkDelaySeconds: 45 }, tags: [{ id: 3, label: 'vo' }],
+  rules: [
+    { id: 'missing_french', label: 'Piste française absente', severity: 'critical', defaultSeverity: 'critical' },
+    { id: 'h264', label: 'H.264 au lieu de HEVC', severity: 'info', defaultSeverity: 'info' },
+  ],
+}
+
 let responses: Record<string, unknown>
 let calls: string[]
 let bodies: unknown[]
@@ -56,7 +72,8 @@ beforeEach(() => {
   calls = []
   bodies = []
   responses = { '/api/summary': summary, '/api/movies': { total: 1, page: 1, pageSize: 50, items: [movie] }, '/api/movies/2': detail,
-    '/api/movies/2/download': { search: null, action: null, inQueue: false }, '/api/actions': [] }
+    '/api/movies/2/download': { search: null, action: null, inQueue: false }, '/api/actions': [],
+    '/api/batch': { maxMovies: 2, delaySeconds: 30, running: false, startedAt: null, items: [] }, '/api/settings': settingsPage }
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? 'GET'} ${url}`)
     if (init?.body) bodies.push(JSON.parse(init.body as string))
@@ -286,6 +303,85 @@ describe('download', () => {
     await screen.findByRole('link', { name: 'Nuit Sans Lune' })
     emit({ current: null, lastSuccess: lastScan, lastFailure: null, activity: { revision: 1, movies: { '2': 'IMPORT_BLOCKED' } } })
     expect(await screen.findByText('Import bloqué')).toBeTruthy()
+  })
+})
+
+describe('exceptions', () => {
+  it('ignores one finding, then the whole file', async () => {
+    responses['/api/movies/2/exceptions'] = {}
+    open('/films/2')
+    const ignore = await screen.findByRole('button', { name: 'Ignorer : Piste française absente' })
+    responses['/api/movies/2'] = { ...detail, allFindings: [{ ...movie.findings[0]!, accepted: true }] }
+    await fireEvent.click(ignore)
+    expect(calls).toContain('POST /api/movies/2/exceptions?rule=missing_french')
+    await fireEvent.click(await screen.findByRole('button', { name: 'Ne plus ignorer : Piste française absente' }))
+    expect(calls).toContain('DELETE /api/movies/2/exceptions?rule=missing_french')
+  })
+  it('accepts a whole file', async () => {
+    responses['/api/movies/2/exceptions'] = {}
+    open('/films/2')
+    const accept = await screen.findByRole('button', { name: 'Accepter ce fichier tel quel' })
+    responses['/api/movies/2'] = { ...detail, accepted: true, verdict: 'OK', allFindings: [{ ...movie.findings[0]!, accepted: true }] }
+    await fireEvent.click(accept)
+    expect(calls).toContain('POST /api/movies/2/exceptions')
+    expect(await screen.findByText(/Vous acceptez ce fichier tel quel/)).toBeTruthy()
+  })
+})
+
+describe('grouped search', () => {
+  it('needs a manual selection, a limit and a confirmation', async () => {
+    const items = [1, 2, 3].map((id) => ({ ...movie, id, title: `Film ${id}` }))
+    responses['/api/movies'] = { total: 3, page: 1, pageSize: 50, items }
+    open('/bibliotheque')
+    const pick = (n: number) => screen.getByRole<HTMLInputElement>('checkbox', { name: `Sélectionner Film ${n}` })
+    await screen.findByRole('link', { name: 'Film 1' })
+    await waitFor(() => expect(calls).toContain('GET /api/batch'))
+    await fireEvent.click(pick(1))
+    await fireEvent.click(pick(3))
+    await waitFor(() => expect(pick(2).disabled).toBe(true))
+    await fireEvent.click(screen.getByRole('button', { name: 'Recherche automatique…' }))
+    expect(screen.getByText('Rechercher 2 films avec Radarr ?')).toBeTruthy()
+    expect(posts()).toEqual([])
+    responses['/api/batch'] = {
+      maxMovies: 2, delaySeconds: 30, running: true, startedAt: lastScan.startedAt,
+      items: [{ movieId: 1, movieTitle: 'Film 1', status: 'DONE' }, { movieId: 3, movieTitle: 'Film 3', status: 'PENDING' }],
+    }
+    await fireEvent.click(screen.getByRole('button', { name: 'Rechercher 2 films' }))
+    expect(bodies).toEqual([{ movieIds: [1, 3] }])
+    await fireEvent.click(await screen.findByRole('button', { name: 'Annuler la suite' }))
+    expect(calls).toContain('DELETE /api/batch')
+  })
+})
+
+describe('settings', () => {
+  it('shows the effect before saving', async () => {
+    responses['/api/settings/preview'] = {
+      before: [{ value: 'OK', count: 5 }, { value: 'CANDIDATE', count: 0 }], after: [{ value: 'OK', count: 3 }, { value: 'CANDIDATE', count: 2 }],
+      changed: 2, examples: [{ id: 2, title: 'Nuit Sans Lune', from: 'OK', to: 'CANDIDATE' }],
+    }
+    open('/reglages')
+    const save = await screen.findByRole<HTMLButtonElement>('button', { name: 'Enregistrer' })
+    expect(save.disabled).toBe(true)
+    await fireEvent.change(screen.getByLabelText('H.264 au lieu de HEVC'), { target: { value: 'warning' } })
+    expect(await screen.findByText('2 films changent de verdict')).toBeTruthy()
+    expect(calls.some((c) => c.startsWith('PUT'))).toBe(false)
+    const saved = { ...values, audit: { ...values.audit, severities: { missing_french: 'critical', h264: 'warning' } } }
+    responses['/api/settings'] = saved
+    await fireEvent.click(save)
+    expect(calls).toContain('PUT /api/settings')
+    expect(bodies.at(-1)).toEqual(saved)
+    expect(await screen.findByText(/Réglages enregistrés/)).toBeTruthy()
+  })
+  it('fills in the defaults without saving, and undoes', async () => {
+    responses['/api/settings/preview'] = { before: [], after: [], changed: 0, examples: [] }
+    open('/reglages')
+    const pause = await screen.findByLabelText<HTMLInputElement>(/Pause entre deux recherches/)
+    await fireEvent.click(screen.getByRole('button', { name: 'Valeurs par défaut' }))
+    expect(pause.isConnected && pause.value).toBe('45')
+    expect(await screen.findByText('Aucun film ne change de verdict')).toBeTruthy()
+    await fireEvent.click(screen.getByRole('button', { name: 'Annuler les modifications' }))
+    expect(pause.value).toBe('30')
+    expect(calls.some((c) => c.startsWith('PUT'))).toBe(false)
   })
 })
 

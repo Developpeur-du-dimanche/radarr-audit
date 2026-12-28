@@ -62,6 +62,8 @@ export interface Finding {
   observed?: string
   expected?: string
   note?: string
+  /** The user accepts this defect: no effect on the verdict. */
+  accepted?: boolean
 }
 
 export interface MovieFile {
@@ -80,6 +82,8 @@ export interface Movie {
   year: number
   profile: string
   verdict: Verdict
+  /** The user accepts the whole file as it is. */
+  accepted: boolean
   findings: Finding[]
   history: HistoryStatus
   redownloads: number
@@ -235,6 +239,44 @@ export interface MovieDownload {
   inQueue: boolean | null
 }
 
+export const codecs = ['h264', 'hevc', 'av1', 'legacy'] as const
+export const resolutions = ['SD', '720p', '1080p', '2160p'] as const
+
+export interface SettingsValues {
+  audit: {
+    severities: Record<string, Severity>
+    minDurationRatio: number
+    originalVersionTags: number[]
+    preferHevc: boolean
+    maxHevcSizeRatio: number
+    /** kb/s */
+    bitrates: Record<(typeof codecs)[number], Record<(typeof resolutions)[number], { min: number; max: number }>>
+  }
+  bulkDelaySeconds: number
+}
+
+export interface SettingsPage {
+  current: SettingsValues
+  defaults: SettingsValues
+  rules: { id: string; label: string; severity: Severity; defaultSeverity: Severity }[]
+  tags: { id: number; label: string }[]
+}
+
+export interface SettingsPreview {
+  before: Count[]
+  after: Count[]
+  changed: number
+  examples: { id: number; title: string; from: Verdict; to: Verdict }[]
+}
+
+export interface Batch {
+  maxMovies: number
+  delaySeconds: number
+  running: boolean
+  startedAt: string | null
+  items: { movieId: number; movieTitle: string; status: 'PENDING' | 'RUNNING' | 'DONE' | 'REFUSED' | 'CANCELLED'; message?: string }[]
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -260,18 +302,31 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
+const withBody = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+const exceptions = (id: number, rule: string) => `/api/movies/${id}/exceptions${rule ? `?rule=${encodeURIComponent(rule)}` : ''}`
+
 export const api = {
+  settings: (signal: AbortSignal) => send<SettingsPage>('/api/settings', { signal }),
+  saveSettings: (values: SettingsValues) => send<SettingsValues>('/api/settings', withBody('PUT', values)),
+  previewSettings: (values: SettingsValues, signal: AbortSignal) =>
+    send<SettingsPreview>('/api/settings/preview', { ...withBody('POST', values), signal }),
+  /** An empty rule means the whole movie. */
+  accept: (id: number, rule: string) => send<unknown>(exceptions(id, rule), { method: 'POST' }),
+  unaccept: (id: number, rule: string) => send<unknown>(exceptions(id, rule), { method: 'DELETE' }),
+  batch: (signal: AbortSignal) => send<Batch>('/api/batch', { signal }),
+  startBatch: (movieIds: number[]) => send<unknown>('/api/batch', withBody('POST', { movieIds })),
+  cancelBatch: () => send<unknown>('/api/batch', { method: 'DELETE' }),
   summary: (signal: AbortSignal) => send<Summary>('/api/summary', { signal }),
   movies: (search: string, signal: AbortSignal) => send<MovieList>(`/api/movies${search}`, { signal }),
   movie: (id: string, signal: AbortSignal) => send<MovieDetail>(`/api/movies/${encodeURIComponent(id)}`, { signal }),
   download: (id: number, signal: AbortSignal) => send<MovieDownload>(`/api/movies/${id}/download`, { signal }),
   search: (id: number) => send<unknown>(`/api/movies/${id}/search`, { method: 'POST' }),
   grab: (id: number, releaseId: string, acceptRejected: boolean) =>
-    send<Action>(`/api/movies/${id}/grab`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ releaseId, acceptRejected }),
-    }),
+    send<Action>(`/api/movies/${id}/grab`, withBody('POST', { releaseId, acceptRejected })),
   autoSearch: (id: number) => send<Action>(`/api/movies/${id}/auto-search`, { method: 'POST' }),
   actions: (signal: AbortSignal) => send<Action[]>('/api/actions', { signal }),
   startScan: () => send<ScanProgress>('/api/scan', { method: 'POST' }),

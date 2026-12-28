@@ -2,27 +2,30 @@ package audit
 
 // Settings are the user-adjustable parameters of the rules.
 type Settings struct {
-	Severities map[RuleID]Severity
+	Severities map[RuleID]Severity `json:"severities"`
 
 	// MinDurationRatio is the shortest acceptable file duration, relative to the
 	// official runtime. 0.85 leaves room for PAL speed-up (4 %) and other cuts.
-	MinDurationRatio float64
+	MinDurationRatio float64 `json:"minDurationRatio"`
 
 	// OriginalVersionTags are the Radarr tags of movies wanted without French.
-	OriginalVersionTags []int
+	OriginalVersionTags []int `json:"originalVersionTags"`
 
-	PreferHEVC bool
+	PreferHEVC bool `json:"preferHevc"`
 
 	// MaxHEVCSizeRatio is how much heavier than the current file a HEVC release
 	// may be and still count as an improvement over H.264.
-	MaxHEVCSizeRatio float64
+	MaxHEVCSizeRatio float64 `json:"maxHevcSizeRatio"`
 
 	// Bitrates holds the acceptable video bitrate per codec and resolution.
-	Bitrates map[CodecFamily]map[Resolution]BitrateRange
+	Bitrates map[CodecFamily]map[Resolution]BitrateRange `json:"bitrates"`
 }
 
 // BitrateRange is in kilobits per second.
-type BitrateRange struct{ Min, Max int64 }
+type BitrateRange struct {
+	Min int64 `json:"min"`
+	Max int64 `json:"max"`
+}
 
 type Resolution string
 
@@ -45,10 +48,11 @@ func DefaultSettings() Settings {
 		severities[r.ID] = r.DefaultSeverity
 	}
 	return Settings{
-		Severities:       severities,
-		MinDurationRatio: 0.85,
-		PreferHEVC:       true,
-		MaxHEVCSizeRatio: 1.5,
+		Severities:          severities,
+		OriginalVersionTags: []int{},
+		MinDurationRatio:    0.85,
+		PreferHEVC:          true,
+		MaxHEVCSizeRatio:    1.5,
 		Bitrates: map[CodecFamily]map[Resolution]BitrateRange{
 			// Reference codec.
 			H264: {SD: {700, 5_000}, HD720: {1_500, 10_000}, HD: {3_000, 20_000}, UHD: {12_000, 60_000}},

@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,24 +11,58 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"radarr-audit/internal/api"
-	"radarr-audit/internal/audit"
 	"radarr-audit/internal/config"
 	"radarr-audit/internal/download"
 	"radarr-audit/internal/radarr"
 	"radarr-audit/internal/scan"
+	"radarr-audit/internal/settings"
 	"radarr-audit/internal/store"
 	"radarr-audit/web"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		if err := healthcheck(os.Getenv("LISTEN_ADDR")); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "radarr-audit :", err)
 		os.Exit(1)
 	}
+}
+
+// healthcheck lets Docker test the container, whose image has no shell nor curl.
+func healthcheck(listenAddr string) error {
+	host, port, err := net.SplitHostPort(cmp.Or(strings.TrimSpace(listenAddr), ":8080"))
+	if err != nil {
+		return err
+	}
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "127.0.0.1"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, port)+"/healthz", nil) // #nosec G704 -- own address, set by the administrator
+	if err != nil {
+		return err
+	}
+	res, err := http.DefaultClient.Do(req) // #nosec G704 -- same
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("/healthz a répondu %d", res.StatusCode)
+	}
+	return nil
 }
 
 func run() (err error) {
@@ -52,7 +87,11 @@ func run() (err error) {
 	client := radarr.New(cfg.RadarrURL, cfg.RadarrAPIKey.Reveal())
 	scanner := scan.New(client, st, cfg.RadarrURL.String(), log)
 	defer scanner.Close() // runs before st.Close
-	analyzer := scan.NewAnalyzer(st, audit.DefaultSettings())
+	prefs, err := settings.Open(ctx, st, log)
+	if err != nil {
+		return err
+	}
+	analyzer := scan.NewAnalyzer(st, prefs.Current().Audit)
 	downloads := download.New(client, st, analyzer, scanner, log)
 	defer downloads.Close()
 
@@ -62,7 +101,7 @@ func run() (err error) {
 	}
 	srv := &http.Server{
 		Handler: api.New(api.Options{Store: st, Scanner: scanner, Log: log, Web: web.Files(), Done: ctx.Done(),
-			Analyzer: analyzer, Downloads: downloads, RadarrPublicURL: cfg.RadarrPublicURL,
+			Analyzer: analyzer, Downloads: downloads, Settings: prefs, RadarrPublicURL: cfg.RadarrPublicURL,
 			AuthUser: cfg.AuthUser, AuthPassword: cfg.AuthPassword.Reveal()}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

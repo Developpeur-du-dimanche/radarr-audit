@@ -16,7 +16,7 @@ import (
 
 const (
 	maxActions  = 200
-	maxBodySize = 4 << 10
+	maxBodySize = 16 << 10
 )
 
 type actionDTO struct {
@@ -116,6 +116,17 @@ func toReleaseDTO(c download.Candidate, currentSize int64) releaseDTO {
 	return out
 }
 
+// readBody answers the request itself and returns false on error.
+func (s *server) readBody(w http.ResponseWriter, r *http.Request, body any) bool {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodySize))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(body); err != nil {
+		s.writeError(w, http.StatusBadRequest, "requête invalide")
+		return false
+	}
+	return true
+}
+
 func (s *server) movieID(w http.ResponseWriter, r *http.Request) (int, bool) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
@@ -190,9 +201,10 @@ func (s *server) grab(w http.ResponseWriter, r *http.Request) {
 		ReleaseID      string `json:"releaseId"`
 		AcceptRejected bool   `json:"acceptRejected"`
 	}
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodySize))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&body); err != nil || body.ReleaseID == "" {
+	if !s.readBody(w, r, &body) {
+		return
+	}
+	if body.ReleaseID == "" {
 		s.writeError(w, http.StatusBadRequest, "requête invalide")
 		return
 	}
@@ -230,6 +242,8 @@ var downloadErrors = []struct {
 	{download.ErrIndexer, http.StatusBadGateway},
 	{download.ErrTooManySearches, http.StatusTooManyRequests},
 	{download.ErrQueueUnavailable, http.StatusBadGateway},
+	{download.ErrBatchSize, http.StatusBadRequest},
+	{download.ErrBatchRunning, http.StatusConflict},
 	{download.ErrStopping, http.StatusServiceUnavailable},
 }
 

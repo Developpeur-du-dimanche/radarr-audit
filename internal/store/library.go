@@ -14,6 +14,8 @@ type Library struct {
 	Movies   []Movie
 	Files    []MovieFile
 	History  []HistoryEvent // oldest first
+	// Exceptions may include expired ones, made for a file since replaced.
+	Exceptions []Exception
 }
 
 // LoadLibrary reads everything from one consistent state of the database.
@@ -94,6 +96,12 @@ func (s *Store) LoadLibrary(ctx context.Context) (Library, error) {
 		})
 	if err != nil {
 		return lib, fmt.Errorf("lecture de l'historique : %w", err)
+	}
+
+	lib.Exceptions, err = queryAll(ctx, tx, "SELECT movie_id, movie_file_id, rule FROM exceptions ORDER BY movie_id, rule",
+		func(scan scanFunc) (e Exception, err error) { return e, scan(&e.MovieID, &e.MovieFileID, &e.Rule) })
+	if err != nil {
+		return lib, fmt.Errorf("lecture des exceptions : %w", err)
 	}
 	return lib, nil
 }

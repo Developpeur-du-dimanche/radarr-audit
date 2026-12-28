@@ -139,6 +139,13 @@ type HistoryEvent struct {
 	Data        map[string]string // lower-case keys, free of secrets
 }
 
+// Exception is a file accepted as it is by the user.
+type Exception struct {
+	MovieID     int
+	MovieFileID int
+	Rule        string // "" = every rule
+}
+
 // ActionKind tells how a download was requested.
 type ActionKind string
 

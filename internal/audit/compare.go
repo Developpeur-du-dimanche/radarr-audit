@@ -47,6 +47,8 @@ func Compare(m Movie, current *File, r ReleaseInfo, p *Profile, s Settings) Comp
 		switch {
 		case after.Rule == CFBelowCutoff:
 			// Too common to be worth mentioning.
+		case wasTriggered && old.Accepted:
+			// The user does not want it fixed.
 		case slices.Contains(notAnnounced, after.Rule):
 			if wasTriggered {
 				out.Unsure = append(out.Unsure, old)

@@ -2,6 +2,8 @@
 // no I/O and no dependency on Radarr, the database or the API.
 package audit
 
+import "slices"
+
 // Verdict is the overall conclusion for one movie.
 type Verdict string
 
@@ -43,6 +45,7 @@ type Finding struct {
 	Observed string // value found
 	Expected string // value required
 	Note     string // reason or caveat, may be empty
+	Accepted bool   // the user accepts it: no effect on the verdict
 }
 
 // Result is the audit of one movie.
@@ -67,7 +70,19 @@ type File struct {
 	CustomFormatScore *int // nil = unknown
 	CutoffNotMet      bool
 	Media             *Media // nil = never analysed
+	Accepted          Accepted
 }
+
+// Accepted is what the user decided to ignore for this very file.
+type Accepted struct {
+	All   bool
+	Rules []RuleID
+}
+
+func (a Accepted) covers(id RuleID) bool { return a.All || slices.Contains(a.Rules, id) }
+
+// Problem reports whether the finding is a defect the user has not accepted.
+func (f Finding) Problem() bool { return f.Status == Triggered && !f.Accepted }
 
 type Quality struct {
 	ID         int // 0 = unknown quality

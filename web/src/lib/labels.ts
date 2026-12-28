@@ -1,4 +1,4 @@
-import type { ActionState, Attempt, HistoryStatus, Outcome, Redownload, ScanProgress, Severity, Verdict } from './api'
+import type { ActionState, Attempt, Batch, HistoryStatus, Outcome, Redownload, ScanProgress, Severity, Verdict } from './api'
 
 // Each state has an icon and a text: colour is never the only cue.
 export type Tone = 'critical' | 'warning' | 'good' | 'neutral'
@@ -69,6 +69,14 @@ export const actionStates: Record<ActionState, Label & { help: string }> = {
 export function rejectionLabel(reason: string): string {
   const score = /have score (-?\d+) below Movie's profile minimum (-?\d+)/i.exec(reason)
   return score ? `score ${score[1]}, sous le minimum du profil (${score[2]})` : reason
+}
+
+export const batchStatuses: Record<Batch['items'][number]['status'], Label> = {
+  PENDING: { text: 'À venir', icon: '…', tone: 'neutral' },
+  RUNNING: { text: 'Recherche', icon: '…', tone: 'neutral' },
+  DONE: { text: 'Recherché', icon: '✓', tone: 'good' },
+  REFUSED: { text: 'Ignoré', icon: '!', tone: 'warning' },
+  CANCELLED: { text: 'Annulé', icon: '–', tone: 'neutral' },
 }
 
 export const actionKinds = { grab: 'Release choisie', auto_search: 'Recherche automatique' }

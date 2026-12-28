@@ -248,9 +248,4 @@
   .points li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; }
   .formats { display: flex; flex-wrap: wrap; gap: .3rem; }
   .formats li { padding: .05rem .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .8rem; color: var(--ink-2); }
-  .notice { border: 1px solid var(--warning); border-radius: 8px; padding: .6rem .8rem; }
-  dialog { width: min(38rem, calc(100vw - 2rem)); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; background: var(--surface); color: var(--ink); }
-  dialog::backdrop { background: rgb(0 0 0 / .5); }
-  dialog h2 { margin: 0; }
-  .buttons { justify-content: flex-end; }
 </style>

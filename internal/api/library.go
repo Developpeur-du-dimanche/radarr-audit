@@ -78,7 +78,7 @@ func (s *server) getSummary(w http.ResponseWriter, r *http.Request) {
 		out.SizeBytes += rep.File.SizeBytes
 		statuses[string(rep.History.Status)]++
 		for _, f := range rep.Audit.Findings {
-			if f.Status == audit.Triggered {
+			if f.Problem() {
 				rules[f.Rule]++
 			}
 		}
@@ -143,10 +143,11 @@ type findingDTO struct {
 	Observed string         `json:"observed,omitempty"`
 	Expected string         `json:"expected,omitempty"`
 	Note     string         `json:"note,omitempty"`
+	Accepted bool           `json:"accepted,omitempty"`
 }
 
 func toFindingDTO(f audit.Finding) findingDTO {
-	return findingDTO{f.Rule, audit.LabelOf(f.Rule), f.Severity, f.Status, f.Observed, f.Expected, f.Note}
+	return findingDTO{f.Rule, audit.LabelOf(f.Rule), f.Severity, f.Status, f.Observed, f.Expected, f.Note, f.Accepted}
 }
 
 type movieDTO struct {
@@ -155,7 +156,8 @@ type movieDTO struct {
 	Year             int            `json:"year"`
 	Profile          string         `json:"profile"`
 	Verdict          audit.Verdict  `json:"verdict"`
-	Findings         []findingDTO   `json:"findings"` // triggered ones only
+	Findings         []findingDTO   `json:"findings"` // triggered and not accepted
+	Accepted         bool           `json:"accepted"` // the whole file, by the user
 	History          history.Status `json:"history"`
 	Redownloads      int            `json:"redownloads"`
 	LastRedownloadAt *time.Time     `json:"lastRedownloadAt"`
@@ -174,13 +176,13 @@ type movieFileDTO struct {
 
 func toMovieDTO(rep scan.Report) movieDTO {
 	out := movieDTO{ID: rep.Movie.ID, Title: rep.Movie.Title, Year: rep.Movie.Year, Profile: rep.ProfileName,
-		Verdict: rep.Audit.Verdict, Findings: []findingDTO{}, History: rep.History.Status,
+		Verdict: rep.Audit.Verdict, Accepted: rep.Accepted.All, Findings: []findingDTO{}, History: rep.History.Status,
 		Redownloads: len(rep.History.Redownloads)}
 	if n := len(rep.History.Redownloads); n > 0 {
 		out.LastRedownloadAt = &rep.History.Redownloads[n-1].New.Date
 	}
 	for _, f := range rep.Audit.Findings {
-		if f.Status == audit.Triggered {
+		if f.Problem() {
 			out.Findings = append(out.Findings, toFindingDTO(f))
 		}
 	}

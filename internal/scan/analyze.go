@@ -24,6 +24,7 @@ type Report struct {
 	Audit       audit.Result
 	History     history.Result
 	Events      []store.HistoryEvent // oldest first
+	Accepted    audit.Accepted       // by the user, for this file
 }
 
 // Analyze audits a stored library. It is pure, so changing a setting only
@@ -42,6 +43,20 @@ func Analyze(lib store.Library, settings audit.Settings) []Report {
 		events[e.MovieID] = append(events[e.MovieID], e)
 	}
 
+	accepted := make(map[int]audit.Accepted)
+	for _, e := range lib.Exceptions {
+		if f := files[e.MovieID]; f == nil || f.ID != e.MovieFileID {
+			continue // expired: the file has changed
+		}
+		a := accepted[e.MovieID]
+		if e.Rule == "" {
+			a.All = true
+		} else {
+			a.Rules = append(a.Rules, audit.RuleID(e.Rule))
+		}
+		accepted[e.MovieID] = a
+	}
+
 	tags := make(map[int]string, len(lib.Tags))
 	for _, t := range lib.Tags {
 		tags[t.ID] = t.Label
@@ -49,7 +64,7 @@ func Analyze(lib store.Library, settings audit.Settings) []Report {
 
 	reports := make([]Report, len(lib.Movies))
 	for i, m := range lib.Movies {
-		r := Report{Movie: m, File: files[m.ID], Events: events[m.ID]}
+		r := Report{Movie: m, File: files[m.ID], Events: events[m.ID], Accepted: accepted[m.ID]}
 		for _, id := range m.Tags {
 			r.Tags = append(r.Tags, cmp.Or(tags[id], "n° "+strconv.Itoa(id)))
 		}
@@ -62,6 +77,7 @@ func Analyze(lib store.Library, settings audit.Settings) []Report {
 		var file *audit.File
 		if r.File != nil {
 			file = toAuditFile(*r.File)
+			file.Accepted = r.Accepted
 		}
 		r.Audit = audit.Evaluate(toAuditMovie(m), file, profile, settings)
 		r.History = history.Rebuild(mapSlice(r.Events, toHistoryEvent), r.File != nil, ranks)
@@ -177,7 +193,27 @@ func NewAnalyzer(st *store.Store, settings audit.Settings) *Analyzer {
 }
 
 // Settings returns the settings in use.
-func (a *Analyzer) Settings() audit.Settings { return a.settings }
+func (a *Analyzer) Settings() audit.Settings {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.settings
+}
+
+// SetSettings changes the rules. Verdicts are computed again from the database.
+func (a *Analyzer) SetSettings(settings audit.Settings) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.settings, a.cached = settings, nil
+}
+
+// Preview audits the library with other settings, without applying them.
+func (a *Analyzer) Preview(ctx context.Context, settings audit.Settings) ([]Report, error) {
+	lib, err := a.store.LoadLibrary(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return Analyze(lib, settings), nil
+}
 
 // Invalidate forgets the analysis after a change outside a scan.
 func (a *Analyzer) Invalidate() {
