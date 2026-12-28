@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"radarr-audit/internal/audit"
+	"radarr-audit/internal/download"
 	"radarr-audit/internal/radarr"
 	"radarr-audit/internal/radarrtest"
 	"radarr-audit/internal/scan"
@@ -24,6 +25,12 @@ var testFrontend = fstest.MapFS{
 }
 
 func newHandler(t *testing.T, user, password string) http.Handler {
+	t.Helper()
+	h, _ := newHandlerWithFake(t, user, password)
+	return h
+}
+
+func newHandlerWithFake(t *testing.T, user, password string) (http.Handler, *radarrtest.Server) {
 	t.Helper()
 	fake, err := radarrtest.New("../../testdata/radarr")
 	if err != nil {
@@ -41,10 +48,14 @@ func newHandler(t *testing.T, user, password string) http.Handler {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 	log := slog.New(slog.DiscardHandler)
-	scanner := scan.New(radarr.New(base, radarrtest.APIKey), st, srv.URL, log)
+	client := radarr.New(base, radarrtest.APIKey)
+	scanner := scan.New(client, st, srv.URL, log)
 	t.Cleanup(scanner.Close)
+	analyzer := scan.NewAnalyzer(st, audit.DefaultSettings())
+	downloads := download.New(client, st, analyzer, scanner, log)
+	t.Cleanup(downloads.Close)
 	return New(Options{Store: st, Scanner: scanner, Log: log, Web: testFrontend,
-		Analyzer: scan.NewAnalyzer(st, audit.DefaultSettings()), RadarrPublicURL: base, AuthUser: user, AuthPassword: password})
+		Analyzer: analyzer, Downloads: downloads, RadarrPublicURL: base, AuthUser: user, AuthPassword: password}), fake
 }
 
 func request(h http.Handler, method, path string, edit func(*http.Request)) *httptest.ResponseRecorder {

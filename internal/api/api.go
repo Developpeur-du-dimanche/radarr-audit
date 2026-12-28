@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"time"
 
+	"radarr-audit/internal/download"
 	"radarr-audit/internal/scan"
 	"radarr-audit/internal/store"
 )
@@ -23,6 +24,7 @@ type Options struct {
 	Store           *store.Store
 	Scanner         *scan.Scanner
 	Analyzer        *scan.Analyzer
+	Downloads       *download.Service
 	RadarrPublicURL *url.URL
 	Log             *slog.Logger
 	AuthUser        string // empty = no authentication
@@ -43,6 +45,11 @@ func New(opts Options) http.Handler {
 	private.HandleFunc("GET /api/rules", s.getRules)
 	private.HandleFunc("GET /api/movies", s.listMovies)
 	private.HandleFunc("GET /api/movies/{id}", s.getMovie)
+	private.HandleFunc("GET /api/movies/{id}/download", s.getMovieDownload)
+	private.HandleFunc("POST /api/movies/{id}/search", s.startSearch)
+	private.HandleFunc("POST /api/movies/{id}/grab", s.grab)
+	private.HandleFunc("POST /api/movies/{id}/auto-search", s.autoSearch)
+	private.HandleFunc("GET /api/actions", s.listActions)
 	private.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		s.writeError(w, http.StatusNotFound, "route inconnue")
 	})
@@ -110,6 +117,7 @@ type scanStateDTO struct {
 	Current     *progressDTO `json:"current"`     // null when idle
 	LastSuccess *scanDTO     `json:"lastSuccess"` // the data being displayed
 	LastFailure *scanDTO     `json:"lastFailure"` // only if newer than lastSuccess
+	Activity    activityDTO  `json:"activity"`
 }
 
 func toProgressDTO(p scan.Progress) *progressDTO {
@@ -130,6 +138,10 @@ func (s *server) scanState(ctx context.Context) (scanStateDTO, error) {
 	// Read before the database: a scan ending in between is then still reported.
 	if p := s.Scanner.Current(); p != nil {
 		out.Current = toProgressDTO(*p)
+	}
+	var err error
+	if out.Activity, err = s.activity(ctx); err != nil {
+		return out, err
 	}
 	success, err := s.Store.LastScan(ctx, store.ScanSucceeded)
 	if err != nil {

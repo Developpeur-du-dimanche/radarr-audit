@@ -16,6 +16,7 @@ import (
 	"radarr-audit/internal/api"
 	"radarr-audit/internal/audit"
 	"radarr-audit/internal/config"
+	"radarr-audit/internal/download"
 	"radarr-audit/internal/radarr"
 	"radarr-audit/internal/scan"
 	"radarr-audit/internal/store"
@@ -48,8 +49,12 @@ func run() (err error) {
 		return err
 	}
 
-	scanner := scan.New(radarr.New(cfg.RadarrURL, cfg.RadarrAPIKey.Reveal()), st, cfg.RadarrURL.String(), log)
+	client := radarr.New(cfg.RadarrURL, cfg.RadarrAPIKey.Reveal())
+	scanner := scan.New(client, st, cfg.RadarrURL.String(), log)
 	defer scanner.Close() // runs before st.Close
+	analyzer := scan.NewAnalyzer(st, audit.DefaultSettings())
+	downloads := download.New(client, st, analyzer, scanner, log)
+	defer downloads.Close()
 
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.ListenAddr)
 	if err != nil {
@@ -57,12 +62,12 @@ func run() (err error) {
 	}
 	srv := &http.Server{
 		Handler: api.New(api.Options{Store: st, Scanner: scanner, Log: log, Web: web.Files(), Done: ctx.Done(),
-			Analyzer: scan.NewAnalyzer(st, audit.DefaultSettings()), RadarrPublicURL: cfg.RadarrPublicURL,
+			Analyzer: analyzer, Downloads: downloads, RadarrPublicURL: cfg.RadarrPublicURL,
 			AuthUser: cfg.AuthUser, AuthPassword: cfg.AuthPassword.Reveal()}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	if !cfg.AuthEnabled() {
-		log.Warn("aucune authentification : toute personne ayant accès à cette adresse peut utiliser l'outil, définir AUTH_USER et AUTH_PASSWORD")
+		log.Warn("aucune authentification : toute personne ayant accès à cette adresse peut lancer des téléchargements, définir AUTH_USER et AUTH_PASSWORD")
 	}
 	log.Info("démarrage", "adresse", listener.Addr().String(), "radarr", cfg.RadarrURL.String())
 
