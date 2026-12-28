@@ -24,6 +24,13 @@ describe('filters', () => {
     expect(toSearch(toggle(query, 'codec', 'HEVC'))).toBe('?verdict=OK&codec=HEVC')
     expect(change(query, { q: 'a' }).page).toBe(1)
   })
+  it('includes or excludes a value, never both', () => {
+    const excluded = toggle(parseQuery('?tag=vo&page=2'), 'tag', 'vo', 'excluded')
+    expect(toSearch(excluded)).toBe('?not.tag=vo')
+    expect(toSearch(parseQuery('?not.tag=vo'))).toBe('?not.tag=vo')
+    expect(toSearch(toggle(excluded, 'tag', 'vo'))).toBe('?tag=vo')
+    expect(toSearch(toggle(excluded, 'tag', 'vo', 'excluded'))).toBe('')
+  })
   it('keeps ranges, including zero and negative limits', () => {
     const search = '?sizeMin=0&sizeMax=2.5&scoreMax=-10'
     expect(toSearch(parseQuery(search))).toBe(search)

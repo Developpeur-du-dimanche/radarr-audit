@@ -125,6 +125,16 @@ describe('library', () => {
     await fireEvent.click(screen.getByRole('button', { name: /Taille : de 2,5 Go à 10 Go/ }))
     expect(location.search).toBe('')
   })
+  it('excludes a value', async () => {
+    open('/bibliotheque')
+    const button = await screen.findByRole('button', { name: 'Exclure HD FR' })
+    await fireEvent.click(button)
+    expect(location.search).toBe('?not.profile=HD+FR')
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    await waitFor(() => expect(calls).toContain('GET /api/movies?not.profile=HD+FR'))
+    await fireEvent.click(screen.getByRole('button', { name: /Profil : sauf HD FR/ }))
+    expect(location.search).toBe('')
+  })
   it('searches inside a long list', async () => {
     open('/bibliotheque?group=GRP3')
     await fireEvent.input(await screen.findByLabelText('Chercher dans Groupe'), { target: { value: 'grp1' } })

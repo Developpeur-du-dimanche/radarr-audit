@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"math"
 	"net/url"
 	"slices"
@@ -46,6 +47,23 @@ var facets = map[string]func(scan.Report) []string{
 	"group":      fileFacet(func(r scan.Report) string { return cmp.Or(r.File.ReleaseGroup, unknownValue) }),
 	"audio":      audioLanguages,
 }
+
+// filters adds to the facets the three filters the dashboard counts apart.
+var filters = func() map[string]func(scan.Report) []string {
+	all := maps.Clone(facets)
+	all["verdict"] = func(r scan.Report) []string { return []string{string(r.Audit.Verdict)} }
+	all["history"] = fileFacet(func(r scan.Report) string { return string(r.History.Status) })
+	all["rule"] = func(r scan.Report) []string {
+		var out []string
+		for _, f := range r.Audit.Findings {
+			if f.Status == audit.Triggered {
+				out = append(out, string(f.Rule))
+			}
+		}
+		return out
+	}
+	return all
+}()
 
 func fileFacet(value func(scan.Report) string) func(scan.Report) []string {
 	return func(r scan.Report) []string {

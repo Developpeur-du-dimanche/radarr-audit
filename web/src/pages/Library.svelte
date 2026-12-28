@@ -4,7 +4,7 @@
   import Badge from '../lib/Badge.svelte'
   import { 
     change, extraKeys, filterKeys, mainKeys, parseQuery, rangeKeys, setRange, toggle, toSearch,
-    type FilterKey, type Query, type RangeKey, type SortKey,
+    type FilterKey, type Mode, type Query, type RangeKey, type SortKey,
   } from '../lib/filters'
   import { formatDate, formatNumber, formatSize, plural } from '../lib/format'
   import { dynamicRangeLabel, histories, languageLabel, outcomes, severities, verdicts } from '../lib/labels'
@@ -84,6 +84,8 @@
     return data.facets[key] ?? []
   }
 
+  const countOf = (key: FilterKey) => query.filters[key].length + query.excluded[key].length
+
   // Long lists (release groups, genres...) get their own search field.
   const longList = 12
   let narrowed = $state<Partial<Record<FilterKey, string>>>({})
@@ -98,11 +100,14 @@
     return min !== null ? `à partir de ${show(min)}` : `jusqu’à ${show(max ?? 0)}`
   }
   const activeRanges = $derived(rangeKeys.filter((key) => query.ranges[key].min !== null || query.ranges[key].max !== null))
-  const extraCount = $derived(activeRanges.length + extraKeys.reduce((n, key) => n + query.filters[key].length, 0))
+  const extraCount = $derived(activeRanges.length + extraKeys.reduce((n, key) => n + countOf(key), 0))
   // A shared link must show the filters it uses.
   let moreOpen = $state(untrack(() => extraCount > 0))
 
-  const active = $derived(filterKeys.flatMap((key) => query.filters[key].map((value) => ({ key, value }))))
+  const modes: Mode[] = ['filters', 'excluded']
+  const active = $derived(
+    filterKeys.flatMap((key) => modes.flatMap((mode) => query[mode][key].map((value) => ({ key, value, mode })))),
+  )
   const filtered = $derived(active.length > 0 || activeRanges.length > 0 || query.q !== '')
 
   function closeMenus(event: Event) {
@@ -119,17 +124,22 @@
 {#snippet choice(key: FilterKey, data: Summary)}
   {const choices = $derived(options(key, data))}
   <details name="filtre">
-    <summary>{titles[key]}{query.filters[key].length ? ` (${query.filters[key].length})` : ''}</summary>
+    <summary>{titles[key]}{countOf(key) ? ` (${countOf(key)})` : ''}</summary>
     <div class="menu">
       {#if choices.length > longList}
         <input type="search" placeholder="Chercher" aria-label="Chercher dans {titles[key]}" bind:value={narrowed[key]} />
       {/if}
       {#each choices.filter((c) => narrow(key, c.value)) as { value, count } (value)}
-        <label>
-          <input type="checkbox" checked={query.filters[key].includes(value)} onchange={() => apply(toggle(query, key, value))} />
-          <span class="break">{valueLabel(key, value)}</span>
-          <span class="muted num">{formatNumber(count)}</span>
-        </label>
+        {const excluded = $derived(query.excluded[key].includes(value))}
+        <div class="option">
+          <label>
+            <input type="checkbox" checked={query.filters[key].includes(value)} onchange={() => apply(toggle(query, key, value))} />
+            <span class={['break', { excluded }]}>{valueLabel(key, value)}</span>
+            <span class="muted num">{formatNumber(count)}</span>
+          </label>
+          <button class="exclude" aria-pressed={excluded} aria-label="Exclure {valueLabel(key, value)}"
+            onclick={() => apply(toggle(query, key, value, 'excluded'))}>{excluded ? 'Exclu' : 'Exclure'}</button>
+        </div>
       {:else}
         <p class="muted small">{choices.length ? 'Aucun résultat' : 'Aucune valeur. Si le filtre est nouveau, relancez un scan.'}</p>
       {/each}
@@ -189,9 +199,9 @@
 
     {#if filtered}
       <div class="row">
-        {#each active as { key, value } (key + value)}
-          <button class="chip" onclick={() => apply(toggle(query, key, value))}>
-            {titles[key]} : {valueLabel(key, value)} <span aria-hidden="true">×</span><span class="sr-only">, retirer ce filtre</span>
+        {#each active as { key, value, mode } (mode + key + value)}
+          <button class="chip" onclick={() => apply(toggle(query, key, value, mode))}>
+            {titles[key]} : {mode === 'excluded' ? 'sauf ' : ''}{valueLabel(key, value)} <span aria-hidden="true">×</span><span class="sr-only">, retirer ce filtre</span>
           </button>
         {/each}
         {#each activeRanges as key (key)}
@@ -290,6 +300,10 @@
   .menu label { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; padding: .4rem; border-radius: 6px; cursor: pointer; }
   .menu label:hover { background: var(--surface-hover); }
   .menu input[type='search'] { width: 100%; margin-bottom: .3rem; }
+  .option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .4rem; }
+  .exclude { min-height: 1.9rem; min-width: 4.6rem; padding: .1rem .5rem; font-size: .8rem; }
+  .exclude[aria-pressed='true'] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .excluded { text-decoration: line-through; }
   .menu.range { display: grid; gap: .3rem; }
   .menu.range label { grid-template-columns: 1fr 7rem; cursor: default; }
   .menu.range input { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .5rem; min-width: 0; }

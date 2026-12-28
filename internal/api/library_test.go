@@ -118,6 +118,13 @@ func TestListMovies(t *testing.T) {
 		"tag=vo":                                      {9, 2},
 		"tag=patrimoine&tag=vo&genre=Drama":           {9},
 		"rootFolder=/classiques":                      {9},
+		"not.verdict=OK&not.verdict=REDOWNLOAD":       {8, 6, 5},
+		"not.tag=vo&language=French":                  {3},
+		"not.tag=&sort=year":                          {9, 2},    // has at least one tag
+		"not.codec=H.264&not.codec=HEVC":              {3, 6, 5}, // a movie without a file is kept
+		"not.audio=eng&audio=fra":                     {8, 9, 3},
+		"not.rule=cf_below_cutoff":                    {6},
+		"tag=vo&not.tag=vo":                           {},
 		"sizeMin=8&sizeMax=9":                         {1},
 		"sizeMin=1.4&sizeMax=1.4":                     {3},
 		"yearMax=1996":                                {9, 3},
@@ -136,7 +143,7 @@ func TestListMovies(t *testing.T) {
 			t.Errorf("%s = %v, want %v", query, ids, want)
 		}
 	}
-	for _, query := range []string{"verdict=BAD", "history=x", "rule=x", "sort=x", "order=x", "page=0", "pageSize=9999", "sizeMin=x", "yearMax=NaN", "page=a"} {
+	for _, query := range []string{"verdict=BAD", "history=x", "rule=x", "sort=x", "order=x", "page=0", "pageSize=9999", "sizeMin=x", "not.verdict=BAD", "yearMax=NaN", "page=a"} {
 		if w := request(h, "GET", "/api/movies?"+query, nil); w.Code != 400 {
 			t.Errorf("%s = %d", query, w.Code)
 		}
