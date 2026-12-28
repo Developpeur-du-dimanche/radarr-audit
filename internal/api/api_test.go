@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"radarr-audit/internal/audit"
@@ -16,6 +17,11 @@ import (
 	"radarr-audit/internal/scan"
 	"radarr-audit/internal/store"
 )
+
+var testFrontend = fstest.MapFS{
+	"index.html":      {Data: []byte("<title>app</title>")},
+	"assets/app-1.js": {Data: []byte("js")},
+}
 
 func newHandler(t *testing.T, user, password string) http.Handler {
 	t.Helper()
@@ -37,7 +43,7 @@ func newHandler(t *testing.T, user, password string) http.Handler {
 	log := slog.New(slog.DiscardHandler)
 	scanner := scan.New(radarr.New(base, radarrtest.APIKey), st, srv.URL, log)
 	t.Cleanup(scanner.Close)
-	return New(Options{Store: st, Scanner: scanner, Log: log,
+	return New(Options{Store: st, Scanner: scanner, Log: log, Web: testFrontend,
 		Analyzer: scan.NewAnalyzer(st, audit.DefaultSettings()), RadarrPublicURL: base, AuthUser: user, AuthPassword: password})
 }
 
