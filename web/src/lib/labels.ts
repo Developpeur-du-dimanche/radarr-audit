@@ -65,6 +65,12 @@ export const actionStates: Record<ActionState, Label & { help: string }> = {
   LOST: { text: 'Suivi perdu', icon: '?', tone: 'warning', help: '' },
 }
 
+/** Shortens the rejection that lists every custom format, already shown apart. */
+export function rejectionLabel(reason: string): string {
+  const score = /have score (-?\d+) below Movie's profile minimum (-?\d+)/i.exec(reason)
+  return score ? `score ${score[1]}, sous le minimum du profil (${score[2]})` : reason
+}
+
 export const actionKinds = { grab: 'Release choisie', auto_search: 'Recherche automatique' }
 
 const events: Record<string, string> = {

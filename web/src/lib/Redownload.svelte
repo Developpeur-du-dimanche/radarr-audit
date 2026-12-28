@@ -1,8 +1,9 @@
 <script lang="ts">
   import ActionCard from './ActionCard.svelte'
   import { api, ApiError, type Finding, type MovieDetail, type MovieDownload, type Release } from './api'
-  import { formatAge, formatDateTime, formatSize, plural } from './format'
-  import { languageLabel } from './labels'
+  import { formatAge, formatDateTime, formatNumber, formatSize, plural } from './format'
+  import Badge from './Badge.svelte'
+  import { languageLabel, rejectionLabel, type Label } from './labels'
   import LoadState from './LoadState.svelte'
   import { Resource } from './resource.svelte'
   import { scan } from './scan.svelte'
@@ -74,18 +75,29 @@
   }
 
   const names = (findings: Finding[]) => findings.map((f) => f.label.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase())).join(', ')
-  const sizeChange = (r: Release) => {
-    if (r.sizeChange === null) return ''
-    const percent = Math.round(r.sizeChange * 100)
-    return percent === 0 ? ' (même taille)' : ` (${percent > 0 ? '+' : '−'}${Math.abs(percent)} % par rapport au fichier actuel)`
+  const percent = (change: number) => {
+    const rounded = Math.round(change * 100)
+    return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${formatNumber(Math.abs(rounded))} %`
   }
+  const sizeChange = (r: Release) => (r.sizeChange === null ? '' : ` (${percent(r.sizeChange)} par rapport au fichier actuel)`)
 </script>
 
+{#snippet point(label: Label, text: string)}
+  <li><Badge {label} /> <span class="break">{text}</span></li>
+{/snippet}
+
 {#snippet comparison(r: Release)}
-  {#if r.fixes.length}<p><span aria-hidden="true">✓</span> <strong>Corrige :</strong> {names(r.fixes)}</p>{/if}
-  {#if r.introduces.length}<p><span aria-hidden="true">!</span> <strong>Nouveau défaut :</strong> {names(r.introduces)}</p>{/if}
-  {#if r.unsure.length}<p class="muted"><span aria-hidden="true">?</span> Impossible à savoir avant l’import : {names(r.unsure)}</p>{/if}
-  {#each r.notes as note (note)}<p><span aria-hidden="true">!</span> {note}</p>{/each}
+  {#if r.fixes.length || r.introduces.length || r.unsure.length || r.notes.length || r.rejections.length}
+    <ul class="points">
+      {#if r.fixes.length}{@render point({ text: 'Corrige', icon: '✓', tone: 'good' }, names(r.fixes))}{/if}
+      {#if r.introduces.length}
+        {@render point({ text: 'Nouveau défaut', icon: '!', tone: r.introduces.some((f) => f.severity === 'critical') ? 'critical' : 'warning' }, names(r.introduces))}
+      {/if}
+      {#each r.notes as note (note)}{@render point({ text: 'À noter', icon: '!', tone: 'warning' }, note)}{/each}
+      {#each r.rejections as reason, i (i)}{@render point({ text: 'Rejetée par Radarr', icon: '✕', tone: 'critical' }, rejectionLabel(reason))}{/each}
+      {#if r.unsure.length}{@render point({ text: 'À vérifier après import', icon: '?', tone: 'neutral' }, names(r.unsure))}{/if}
+    </ul>
+  {/if}
 {/snippet}
 
 <section class="card stack">
@@ -133,6 +145,11 @@
               <label class="row small"><input type="checkbox" bind:checked={hideRejected} /> Masquer celles que Radarr rejette</label>
             {/if}
           </div>
+          {#if movie.file}
+            <p class="small">
+              <strong>Fichier actuel :</strong> {movie.file.quality}, {formatSize(movie.file.sizeBytes)}{movie.file.customFormatScore === null ? '' : `, score ${movie.file.customFormatScore}`}
+            </p>
+          {/if}
           <p class="muted small">Comparaison faite d’après le nom annoncé : elle n’est certaine qu’après l’import.</p>
           <ul>
             {#each shown as r (r.id)}
@@ -140,17 +157,18 @@
                 <div class="info">
                   {#if r.recommended}<p class="small tag"><span aria-hidden="true">★</span> Corrige un défaut du fichier actuel</p>{/if}
                   <h4 class="break">{r.title}</h4>
-                  <p class="small">{r.quality}, {formatSize(r.sizeBytes)}{sizeChange(r)}, score {r.score}</p>
-                  <p class="small muted">
-                    {r.languages.map(languageLabel).join(', ') || 'langue inconnue'} · {r.indexer}{r.seeders === null ? '' : ` · ${plural(r.seeders, 'seeder')}`} · {formatAge(r.ageHours)}
-                  </p>
-                  {#if r.customFormats.length}<p class="small muted">Custom formats : {r.customFormats.join(', ')}</p>{/if}
-                  <div class="small">{@render comparison(r)}</div>
-                  {#if r.rejections.length}
-                    <div class="small">
-                      <p><span aria-hidden="true">!</span> <strong>Rejetée par Radarr :</strong></p>
-                      <ul class="reasons">{#each r.rejections as reason, i (i)}<li class="break">{reason}</li>{/each}</ul>
-                    </div>
+                  <dl>
+                    <div><dt>Qualité</dt><dd>{r.quality}</dd></div>
+                    <div><dt>Taille</dt><dd>{formatSize(r.sizeBytes)} {#if r.sizeChange !== null}<span class="muted">({percent(r.sizeChange)})</span>{/if}</dd></div>
+                    <div><dt>Score</dt><dd>{r.score}</dd></div>
+                    <div><dt>Langues</dt><dd>{r.languages.map(languageLabel).join(', ') || 'inconnues'}</dd></div>
+                    {#if r.seeders !== null}<div><dt>Seeders</dt><dd>{r.seeders}</dd></div>{/if}
+                    <div><dt>Âge</dt><dd>{formatAge(r.ageHours)}</dd></div>
+                    <div><dt>Indexeur</dt><dd class="break">{r.indexer}</dd></div>
+                  </dl>
+                  {@render comparison(r)}
+                  {#if r.customFormats.length}
+                    <ul class="formats" aria-label="Custom formats">{#each r.customFormats as name (name)}<li>{name}</li>{/each}</ul>
                   {/if}
                 </div>
                 {#if r.selectable}
@@ -200,8 +218,7 @@
       <div>{@render comparison(choice)}</div>
       {#if choice.rejected}
         <div class="notice">
-          <p><span aria-hidden="true">!</span> <strong>Radarr rejette cette release.</strong> Elle peut être téléchargée puis bloquée à l’import.</p>
-          <ul class="reasons">{#each choice.rejections as reason, i (i)}<li class="break">{reason}</li>{/each}</ul>
+          <p><strong>Radarr rejette cette release.</strong> Elle peut être téléchargée puis bloquée à l’import.</p>
         </div>
       {/if}
       <p class="muted small">{movie.file ? 'Radarr remplacera le fichier actuel seulement si l’import réussit.' : 'Radarr importera le fichier une fois téléchargé.'}</p>
@@ -219,12 +236,18 @@
   .part > * { min-width: 0; max-width: 100%; }
   .part > ul { width: 100%; }
   h4 { margin: 0; font-size: 1rem; font-weight: 600; }
-  .release { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem 1rem; padding: .9rem .75rem; border-top: 1px solid var(--line); }
+  .release { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem 1rem; padding: 1.1rem .75rem; border-top: 1px solid var(--line); }
   .recommended { box-shadow: inset 3px 0 var(--good); }
-  .info { display: grid; gap: .2rem; flex: 1 1 20rem; min-width: 0; }
+  .info { display: grid; gap: .7rem; flex: 1 1 20rem; min-width: 0; }
   .tag { font-weight: 700; }
   .other { max-width: 9rem; }
-  .reasons { list-style: disc; padding-left: 1.4rem; }
+  dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr)); gap: .4rem .6rem; margin: 0; }
+  dt { font-size: .8rem; color: var(--ink-2); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .points { display: grid; gap: .35rem; }
+  .points li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; }
+  .formats { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .formats li { padding: .05rem .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .8rem; color: var(--ink-2); }
   .notice { border: 1px solid var(--warning); border-radius: 8px; padding: .6rem .8rem; }
   dialog { width: min(38rem, calc(100vw - 2rem)); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; background: var(--surface); color: var(--ink); }
   dialog::backdrop { background: rgb(0 0 0 / .5); }

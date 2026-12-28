@@ -32,7 +32,7 @@ const release: Release = {
   customFormats: [], languages: ['French'], indexer: 'Tracker A', protocol: 'torrent', seeders: 12, leechers: 0, ageHours: 72, rejections: [], rejected: false,
   selectable: true, recommended: true, fixes: movie.findings, introduces: [], unsure: [], notes: [],
 }
-const rejected: Release = { ...release, id: 'opaque-2', title: 'Nuit.Sans.Lune.2018.VOSTFR-SUBS', rejected: true, rejections: ['score trop bas'], recommended: false, fixes: [] }
+const rejected: Release = { ...release, id: 'opaque-2', title: 'Nuit.Sans.Lune.2018.VOSTFR-SUBS', rejected: true, rejections: ["Custom Formats 1080p, VFQ have score -680 below Movie's profile minimum -200"], recommended: false, fixes: [] }
 const foreign: Release = { ...rejected, id: 'opaque-3', title: 'Un.Autre.Film-OTHER', selectable: false }
 const results: MovieDownload = {
   search: { running: false, startedAt: lastScan.startedAt, expiresAt: lastScan.finishedAt, releases: [release, rejected, foreign] }, action: null, inQueue: false,
@@ -218,7 +218,7 @@ describe('download', () => {
     responses['/api/movies/2/grab'] = action
     open('/films/2')
     expect(await screen.findByText(/Corrige un défaut du fichier actuel/)).toBeTruthy()
-    expect(screen.getAllByText(/\+40 % par rapport au fichier actuel/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/\+40 %/).length).toBeGreaterThan(0)
     await fireEvent.click(screen.getByRole('button', { name: `Télécharger ${release.title}` }))
     expect(await screen.findByText('Télécharger cette release ?')).toBeTruthy()
     expect(posts()).toEqual([])
@@ -234,6 +234,7 @@ describe('download', () => {
     responses['/api/movies/2/grab'] = action
     open('/films/2')
     await fireEvent.click(await screen.findByRole('button', { name: `Télécharger ${rejected.title}` }))
+    expect(screen.getAllByText('score -680, sous le minimum du profil (-200)').length).toBeGreaterThan(0)
     expect(await screen.findByText(/téléchargée puis bloquée à l’import/)).toBeTruthy()
     await fireEvent.click(screen.getByRole('button', { name: 'Télécharger quand même' }))
     expect(bodies).toEqual([{ releaseId: 'opaque-2', acceptRejected: true }])
