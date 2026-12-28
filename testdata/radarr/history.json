@@ -1,0 +1,883 @@
+[
+  {
+    "id": 1,
+    "movieId": 1,
+    "sourceTitle": "Le.Phare.Oublie.2011.FRENCH.720p.BluRay.x264-GRPA",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 6,
+        "name": "Bluray-720p",
+        "source": "bluray",
+        "resolution": 720,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-02-01T10:00:00Z",
+    "downloadId": "HASH1A",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "3000000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "0",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 2,
+    "movieId": 1,
+    "sourceTitle": "Le.Phare.Oublie.2011.FRENCH.720p.BluRay.x264-GRPA",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 6,
+        "name": "Bluray-720p",
+        "source": "bluray",
+        "resolution": 720,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-02-01T11:00:00Z",
+    "downloadId": "HASH1A",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "10",
+      "droppedPath": "/downloads/Le.Phare.Oublie.2011.FRENCH.720p.BluRay.x264-GRPA",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "0",
+      "size": "3000000000"
+    }
+  },
+  {
+    "id": 3,
+    "movieId": 1,
+    "sourceTitle": "Le.Phare.Oublie.2011.MULTi.VFF.1080p.BluRay.x265-GRPB",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-06-01T09:00:00Z",
+    "downloadId": "HASH1B",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "8400000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "50",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 4,
+    "movieId": 1,
+    "sourceTitle": "/movies/x.mkv",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 6,
+        "name": "Bluray-720p",
+        "source": "bluray",
+        "resolution": 720,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-06-01T10:00:00Z",
+    "downloadId": null,
+    "eventType": "movieFileDeleted",
+    "data": {
+      "reason": "Upgrade",
+      "releaseGroup": "GRP",
+      "size": "3000000000"
+    }
+  },
+  {
+    "id": 5,
+    "movieId": 1,
+    "sourceTitle": "Le.Phare.Oublie.2011.MULTi.VFF.1080p.BluRay.x265-GRPB",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-06-01T10:00:01Z",
+    "downloadId": "HASH1B",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "11",
+      "droppedPath": "/downloads/Le.Phare.Oublie.2011.MULTi.VFF.1080p.BluRay.x265-GRPB",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "50",
+      "size": "8400000000"
+    }
+  },
+  {
+    "id": 6,
+    "movieId": 2,
+    "sourceTitle": "Nuit.Sans.Lune.2018.VOSTFR.1080p.WEB-DL.H264-GRPA",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 3,
+        "name": "WEBDL-1080p",
+        "source": "webdl",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T08:02:00Z",
+    "downloadId": "HASH2",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "4100000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "-1000",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 7,
+    "movieId": 2,
+    "sourceTitle": "Nuit.Sans.Lune.2018.VOSTFR.1080p.WEB-DL.H264-GRPA",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 3,
+        "name": "WEBDL-1080p",
+        "source": "webdl",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T09:02:00Z",
+    "downloadId": "HASH2",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "21",
+      "droppedPath": "/downloads/Nuit.Sans.Lune.2018.VOSTFR.1080p.WEB-DL.H264-GRPA",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "-1000",
+      "size": "4100000000"
+    }
+  },
+  {
+    "id": 8,
+    "movieId": 3,
+    "sourceTitle": "La.Route.du.Sel.1996.FRENCH.DVDRip.XviD-GRPC",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 2,
+        "name": "DVD",
+        "source": "dvd",
+        "resolution": 0,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T08:03:00Z",
+    "downloadId": "HASH3",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "1400000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "0",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 9,
+    "movieId": 3,
+    "sourceTitle": "La.Route.du.Sel.1996.FRENCH.DVDRip.XviD-GRPC",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 2,
+        "name": "DVD",
+        "source": "dvd",
+        "resolution": 0,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T09:03:00Z",
+    "downloadId": "HASH3",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "31",
+      "droppedPath": "/downloads/La.Route.du.Sel.1996.FRENCH.DVDRip.XviD-GRPC",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "0",
+      "size": "1400000000"
+    }
+  },
+  {
+    "id": 10,
+    "movieId": 3,
+    "sourceTitle": "La.Route.du.Sel.1996.FRENCH.1080p.BluRay-GRPZ",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-07-01T08:00:00Z",
+    "downloadId": "HASH3Z",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "7000000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "0",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 11,
+    "movieId": 3,
+    "sourceTitle": "La.Route.du.Sel.1996.FRENCH.1080p.BluRay-GRPZ",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-07-01T09:00:00Z",
+    "downloadId": "HASH3Z",
+    "eventType": "downloadFailed",
+    "data": {
+      "downloadClient": "qBittorrent",
+      "message": "Échec de https://tracker.invalid/dl/1?passkey=FAKEPASSKEY"
+    }
+  },
+  {
+    "id": 12,
+    "movieId": 4,
+    "sourceTitle": "Projection.Pirate.2024.CAM.x264-GRPD",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 25,
+        "name": "CAM",
+        "source": "cam",
+        "resolution": 480,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T08:04:00Z",
+    "downloadId": "HASH4",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "1900000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "0",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 13,
+    "movieId": 4,
+    "sourceTitle": "Projection.Pirate.2024.CAM.x264-GRPD",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 25,
+        "name": "CAM",
+        "source": "cam",
+        "resolution": 480,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T09:04:00Z",
+    "downloadId": "HASH4",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "41",
+      "droppedPath": "/downloads/Projection.Pirate.2024.CAM.x264-GRPD",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "0",
+      "size": "1900000000"
+    }
+  },
+  {
+    "id": 14,
+    "movieId": 7,
+    "sourceTitle": "Vieux.Radarr.2015.MULTi.1080p.BluRay.x264-GRPA",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T08:07:00Z",
+    "downloadId": "HASH7",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "6000000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "0",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 15,
+    "movieId": 7,
+    "sourceTitle": "Vieux.Radarr.2015.MULTi.1080p.BluRay.x264-GRPA",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T09:07:00Z",
+    "downloadId": "HASH7",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "71",
+      "droppedPath": "/downloads/Vieux.Radarr.2015.MULTi.1080p.BluRay.x264-GRPA",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "0",
+      "size": "6000000000"
+    }
+  },
+  {
+    "id": 16,
+    "movieId": 8,
+    "sourceTitle": "Fichier.Reencode.2019.FRENCH.VFQ.1080p.BluRay.x264-GRPE",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T08:08:00Z",
+    "downloadId": "HASH8",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "10400000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "50",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 17,
+    "movieId": 8,
+    "sourceTitle": "Fichier.Reencode.2019.FRENCH.VFQ.1080p.BluRay.x264-GRPE",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-05-01T09:08:00Z",
+    "downloadId": "HASH8",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "81",
+      "droppedPath": "/downloads/Fichier.Reencode.2019.FRENCH.VFQ.1080p.BluRay.x264-GRPE",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "50",
+      "size": "10400000000"
+    }
+  },
+  {
+    "id": 18,
+    "movieId": 9,
+    "sourceTitle": "Film.Restaure.1978.DVDRip-GRPX",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 2,
+        "name": "DVD",
+        "source": "dvd",
+        "resolution": 0,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-03-01T10:00:00Z",
+    "downloadId": "HASH9A",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "90",
+      "droppedPath": "/downloads/Film.Restaure.1978.DVDRip-GRPX",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "0",
+      "size": "1000000000"
+    }
+  },
+  {
+    "id": 19,
+    "movieId": 9,
+    "sourceTitle": "/movies/x.mkv",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 2,
+        "name": "DVD",
+        "source": "dvd",
+        "resolution": 0,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-04-01T10:00:00Z",
+    "downloadId": null,
+    "eventType": "movieFileDeleted",
+    "data": {
+      "reason": "Manual",
+      "releaseGroup": "GRP",
+      "size": "1000000000"
+    }
+  },
+  {
+    "id": 20,
+    "movieId": 9,
+    "sourceTitle": "Film.Restaure.1978.FRENCH.1080p.BluRay.x264-GRPF",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-04-01T10:05:00Z",
+    "downloadId": "HASH9B",
+    "eventType": "grabbed",
+    "data": {
+      "indexer": "Tracker A",
+      "nzbInfoUrl": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "releaseGroup": "GRP",
+      "age": "3",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "size": "9800000000",
+      "downloadUrl": "https://tracker.invalid/dl/1?passkey=FAKEPASSKEY",
+      "guid": "https://tracker.invalid/t/1?passkey=FAKEPASSKEY",
+      "protocol": "2",
+      "customFormatScore": "0",
+      "indexerId": "1"
+    }
+  },
+  {
+    "id": 21,
+    "movieId": 9,
+    "sourceTitle": "Film.Restaure.1978.FRENCH.1080p.BluRay.x264-GRPF",
+    "languages": [
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "quality": {
+      "quality": {
+        "id": 7,
+        "name": "Bluray-1080p",
+        "source": "bluray",
+        "resolution": 1080,
+        "modifier": "none"
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "customFormats": [],
+    "customFormatScore": 777,
+    "qualityCutoffNotMet": false,
+    "date": "2025-04-01T12:00:00Z",
+    "downloadId": "HASH9B",
+    "eventType": "downloadFolderImported",
+    "data": {
+      "fileId": "91",
+      "droppedPath": "/downloads/Film.Restaure.1978.FRENCH.1080p.BluRay.x264-GRPF",
+      "importedPath": "/movies/x.mkv",
+      "downloadClient": "qBittorrent",
+      "downloadClientName": "qbit",
+      "releaseGroup": "GRP",
+      "customFormatScore": "0",
+      "size": "9800000000"
+    }
+  }
+]

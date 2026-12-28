@@ -1,0 +1,748 @@
+[
+  {
+    "title": "Le Phare Oublié",
+    "originalTitle": "Le Phare Oublié",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "sortTitle": "le phare oublié",
+    "sizeOnDisk": 8400000000,
+    "status": "released",
+    "year": 2011,
+    "path": "/movies/Le Phare Oublié (2011)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 11,
+    "monitored": true,
+    "runtime": 112,
+    "tmdbId": 900001,
+    "titleSlug": "900001",
+    "tags": [],
+    "added": "2025-01-01T00:00:00Z",
+    "movieFile": {
+      "movieId": 1,
+      "relativePath": "Le Phare Oublié (2011).mkv",
+      "path": "/movies/Le Phare Oublié (2011)/Le Phare Oublié (2011).mkv",
+      "size": 8400000000,
+      "dateAdded": "2025-06-01T10:00:00Z",
+      "sceneName": "Le.Phare.Oublie.2011.MULTi.VFF.1080p.BluRay.x265-GRPB",
+      "releaseGroup": "GRPB",
+      "edition": "",
+      "languages": [
+        {
+          "id": 2,
+          "name": "French"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 7,
+          "name": "Bluray-1080p",
+          "source": "bluray",
+          "resolution": 1080,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "customFormats": [],
+      "customFormatScore": 0,
+      "indexerFlags": 0,
+      "mediaInfo": {
+        "audioBitrate": 640000,
+        "audioChannels": 5.1,
+        "audioCodec": "EAC3",
+        "audioLanguages": "fre/eng",
+        "audioStreamCount": 2,
+        "videoBitDepth": 8,
+        "videoBitrate": 8200000,
+        "videoCodec": "x265",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1920x800",
+        "runTime": "1:52:03",
+        "scanType": "Progressive",
+        "subtitles": "fre",
+        "audioStreams": [
+          {
+            "language": "fre",
+            "codec": "EAC3",
+            "profile": "",
+            "bitrate": 640000,
+            "channels": 5.1,
+            "channelPositions": "",
+            "title": "VFF"
+          },
+          {
+            "language": "eng",
+            "codec": "DTS",
+            "profile": "",
+            "bitrate": 1509000,
+            "channels": 5.1,
+            "channelPositions": "",
+            "title": ""
+          }
+        ],
+        "subtitleStreams": [
+          {
+            "language": "fre",
+            "format": "subrip",
+            "title": "Forced",
+            "forced": true,
+            "hearingImpaired": false
+          }
+        ]
+      },
+      "originalFilePath": null,
+      "qualityCutoffNotMet": false,
+      "id": 11
+    },
+    "id": 1
+  },
+  {
+    "title": "Nuit Sans Lune",
+    "originalTitle": "Nuit Sans Lune",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "sortTitle": "nuit sans lune",
+    "sizeOnDisk": 4100000000,
+    "status": "released",
+    "year": 2018,
+    "path": "/movies/Nuit Sans Lune (2018)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 21,
+    "monitored": true,
+    "runtime": 98,
+    "tmdbId": 900002,
+    "titleSlug": "900002",
+    "tags": [
+      1
+    ],
+    "added": "2025-01-01T00:00:00Z",
+    "movieFile": {
+      "movieId": 2,
+      "relativePath": "Nuit Sans Lune (2018).mkv",
+      "path": "/movies/Nuit Sans Lune (2018)/Nuit Sans Lune (2018).mkv",
+      "size": 4100000000,
+      "dateAdded": "2025-06-01T10:00:00Z",
+      "sceneName": "Nuit.Sans.Lune.2018.VOSTFR.1080p.WEB-DL.H264-GRPA",
+      "releaseGroup": "GRPA",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 3,
+          "name": "WEBDL-1080p",
+          "source": "webdl",
+          "resolution": 1080,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "customFormats": [],
+      "customFormatScore": 0,
+      "indexerFlags": 0,
+      "mediaInfo": {
+        "audioBitrate": 128000,
+        "audioChannels": 2,
+        "audioCodec": "AAC",
+        "audioLanguages": "eng",
+        "audioStreamCount": 1,
+        "videoBitDepth": 8,
+        "videoBitrate": 0,
+        "videoCodec": "x264",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1920x1080",
+        "runTime": "1:38:10",
+        "scanType": "Progressive",
+        "subtitles": "fre",
+        "audioStreams": [
+          {
+            "language": "eng",
+            "codec": "AAC",
+            "profile": "",
+            "bitrate": 128000,
+            "channels": 2,
+            "channelPositions": "",
+            "title": ""
+          }
+        ],
+        "subtitleStreams": [
+          {
+            "language": "fre",
+            "format": "subrip",
+            "title": "Forced",
+            "forced": true,
+            "hearingImpaired": false
+          }
+        ]
+      },
+      "originalFilePath": null,
+      "qualityCutoffNotMet": false,
+      "id": 21
+    },
+    "id": 2
+  },
+  {
+    "title": "La Route du Sel",
+    "originalTitle": "La Route du Sel",
+    "originalLanguage": {
+      "id": 2,
+      "name": "French"
+    },
+    "sortTitle": "la route du sel",
+    "sizeOnDisk": 1400000000,
+    "status": "released",
+    "year": 1996,
+    "path": "/movies/La Route du Sel (1996)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 31,
+    "monitored": true,
+    "runtime": 104,
+    "tmdbId": 900003,
+    "titleSlug": "900003",
+    "tags": [],
+    "added": "2025-01-01T00:00:00Z",
+    "movieFile": {
+      "movieId": 3,
+      "relativePath": "La Route du Sel (1996).mkv",
+      "path": "/movies/La Route du Sel (1996)/La Route du Sel (1996).mkv",
+      "size": 1400000000,
+      "dateAdded": "2025-06-01T10:00:00Z",
+      "sceneName": "La.Route.du.Sel.1996.FRENCH.DVDRip.XviD-GRPC",
+      "releaseGroup": "GRPC",
+      "edition": "",
+      "languages": [
+        {
+          "id": 2,
+          "name": "French"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 2,
+          "name": "DVD",
+          "source": "dvd",
+          "resolution": 0,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "customFormats": [],
+      "customFormatScore": 0,
+      "indexerFlags": 0,
+      "mediaInfo": {
+        "audioBitrate": 128000,
+        "audioChannels": 2,
+        "audioCodec": "MP3",
+        "audioLanguages": "fre",
+        "audioStreamCount": 1,
+        "videoBitDepth": 8,
+        "videoBitrate": 1400000,
+        "videoCodec": "XviD",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "720x304",
+        "runTime": "1:39:50",
+        "scanType": "Progressive",
+        "subtitles": "fre",
+        "audioStreams": [
+          {
+            "language": "fre",
+            "codec": "MP3",
+            "profile": "",
+            "bitrate": 128000,
+            "channels": 2,
+            "channelPositions": "",
+            "title": ""
+          }
+        ],
+        "subtitleStreams": [
+          {
+            "language": "fre",
+            "format": "subrip",
+            "title": "Forced",
+            "forced": true,
+            "hearingImpaired": false
+          }
+        ]
+      },
+      "originalFilePath": null,
+      "qualityCutoffNotMet": true,
+      "id": 31
+    },
+    "id": 3
+  },
+  {
+    "title": "Projection Pirate",
+    "originalTitle": "Projection Pirate",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "sortTitle": "projection pirate",
+    "sizeOnDisk": 1900000000,
+    "status": "released",
+    "year": 2024,
+    "path": "/movies/Projection Pirate (2024)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 41,
+    "monitored": true,
+    "runtime": 121,
+    "tmdbId": 900004,
+    "titleSlug": "900004",
+    "tags": [],
+    "added": "2025-01-01T00:00:00Z",
+    "movieFile": {
+      "movieId": 4,
+      "relativePath": "Projection Pirate (2024).mkv",
+      "path": "/movies/Projection Pirate (2024)/Projection Pirate (2024).mkv",
+      "size": 1900000000,
+      "dateAdded": "2025-06-01T10:00:00Z",
+      "sceneName": "Projection.Pirate.2024.CAM.x264-GRPD",
+      "releaseGroup": "GRPD",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 25,
+          "name": "CAM",
+          "source": "cam",
+          "resolution": 480,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "customFormats": [],
+      "customFormatScore": 0,
+      "indexerFlags": 0,
+      "mediaInfo": {
+        "audioBitrate": 128000,
+        "audioChannels": 2,
+        "audioCodec": "AAC",
+        "audioLanguages": "und",
+        "audioStreamCount": 1,
+        "videoBitDepth": 8,
+        "videoBitrate": 1900000,
+        "videoCodec": "x264",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1280x536",
+        "runTime": "1:35:00",
+        "scanType": "Progressive",
+        "subtitles": "fre",
+        "audioStreams": [
+          {
+            "language": "und",
+            "codec": "AAC",
+            "profile": "",
+            "bitrate": 128000,
+            "channels": 2,
+            "channelPositions": "",
+            "title": ""
+          }
+        ],
+        "subtitleStreams": [
+          {
+            "language": "fre",
+            "format": "subrip",
+            "title": "Forced",
+            "forced": true,
+            "hearingImpaired": false
+          }
+        ]
+      },
+      "originalFilePath": null,
+      "qualityCutoffNotMet": true,
+      "id": 41
+    },
+    "id": 4
+  },
+  {
+    "title": "Sans Analyse",
+    "originalTitle": "Sans Analyse",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "sortTitle": "sans analyse",
+    "sizeOnDisk": 3000000000,
+    "status": "released",
+    "year": 2003,
+    "path": "/movies/Sans Analyse (2003)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 51,
+    "monitored": true,
+    "runtime": 0,
+    "tmdbId": 900005,
+    "titleSlug": "900005",
+    "tags": [],
+    "added": "2025-01-01T00:00:00Z",
+    "movieFile": {
+      "movieId": 5,
+      "relativePath": "Sans Analyse (2003).mkv",
+      "path": "/movies/Sans Analyse (2003)/Sans Analyse (2003).mkv",
+      "size": 3000000000,
+      "dateAdded": "2025-06-01T10:00:00Z",
+      "sceneName": null,
+      "releaseGroup": null,
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 6,
+          "name": "Bluray-720p",
+          "source": "bluray",
+          "resolution": 720,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "customFormats": [],
+      "customFormatScore": 0,
+      "indexerFlags": 0,
+      "mediaInfo": null,
+      "originalFilePath": null,
+      "qualityCutoffNotMet": true,
+      "id": 51
+    },
+    "id": 5
+  },
+  {
+    "title": "Pas Encore Sorti",
+    "originalTitle": "Pas Encore Sorti",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "sortTitle": "pas encore sorti",
+    "sizeOnDisk": 0,
+    "status": "announced",
+    "year": 2027,
+    "path": "/movies/Pas Encore Sorti (2027)",
+    "qualityProfileId": 4,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "runtime": 0,
+    "tmdbId": 900006,
+    "titleSlug": "900006",
+    "tags": [],
+    "added": "2025-01-01T00:00:00Z",
+    "id": 6
+  },
+  {
+    "title": "Vieux Radarr",
+    "originalTitle": "Vieux Radarr",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "sortTitle": "vieux radarr",
+    "sizeOnDisk": 6000000000,
+    "status": "released",
+    "year": 2015,
+    "path": "/movies/Vieux Radarr (2015)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 71,
+    "monitored": true,
+    "runtime": 90,
+    "tmdbId": 900007,
+    "titleSlug": "900007",
+    "tags": [],
+    "added": "2025-01-01T00:00:00Z",
+    "movieFile": {
+      "movieId": 7,
+      "relativePath": "Vieux Radarr (2015).mkv",
+      "path": "/movies/Vieux Radarr (2015)/Vieux Radarr (2015).mkv",
+      "size": 6000000000,
+      "dateAdded": "2025-06-01T10:00:00Z",
+      "sceneName": "Vieux.Radarr.2015.MULTi.1080p.BluRay.x264-GRPA",
+      "releaseGroup": "GRPA",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 7,
+          "name": "Bluray-1080p",
+          "source": "bluray",
+          "resolution": 1080,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "customFormats": [],
+      "customFormatScore": 0,
+      "indexerFlags": 0,
+      "mediaInfo": {
+        "audioBitrate": 448000,
+        "audioChannels": 5.1,
+        "audioCodec": "AC3",
+        "audioLanguages": "fre/eng",
+        "audioStreamCount": 2,
+        "videoBitDepth": 8,
+        "videoBitrate": 7000000,
+        "videoCodec": "x264",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1920x1040",
+        "runTime": "1:30:00",
+        "scanType": "Progressive",
+        "subtitles": "fre"
+      },
+      "originalFilePath": null,
+      "qualityCutoffNotMet": false,
+      "id": 71
+    },
+    "id": 7
+  },
+  {
+    "title": "Fichier Réencodé",
+    "originalTitle": "Fichier Réencodé",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "sortTitle": "fichier réencodé",
+    "sizeOnDisk": 5200000000,
+    "status": "released",
+    "year": 2019,
+    "path": "/movies/Fichier Réencodé (2019)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 81,
+    "monitored": true,
+    "runtime": 130,
+    "tmdbId": 900008,
+    "titleSlug": "900008",
+    "tags": [],
+    "added": "2025-01-01T00:00:00Z",
+    "movieFile": {
+      "movieId": 8,
+      "relativePath": "Fichier Réencodé (2019).mkv",
+      "path": "/movies/Fichier Réencodé (2019)/Fichier Réencodé (2019).mkv",
+      "size": 5200000000,
+      "dateAdded": "2025-06-01T10:00:00Z",
+      "sceneName": "Fichier.Reencode.2019.FRENCH.VFQ.1080p.BluRay.x264-GRPE",
+      "releaseGroup": "GRPE",
+      "edition": "",
+      "languages": [
+        {
+          "id": 2,
+          "name": "French"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 7,
+          "name": "Bluray-1080p",
+          "source": "bluray",
+          "resolution": 1080,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "customFormats": [],
+      "customFormatScore": 0,
+      "indexerFlags": 0,
+      "mediaInfo": {
+        "audioBitrate": 640000,
+        "audioChannels": 5.1,
+        "audioCodec": "AC3",
+        "audioLanguages": "fre",
+        "audioStreamCount": 1,
+        "videoBitDepth": 8,
+        "videoBitrate": 4600000,
+        "videoCodec": "x265",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1920x1080",
+        "runTime": "2:10:00",
+        "scanType": "Progressive",
+        "subtitles": "fre",
+        "audioStreams": [
+          {
+            "language": "fre",
+            "codec": "AC3",
+            "profile": "",
+            "bitrate": 640000,
+            "channels": 5.1,
+            "channelPositions": "",
+            "title": "VFQ"
+          }
+        ],
+        "subtitleStreams": [
+          {
+            "language": "fre",
+            "format": "subrip",
+            "title": "Forced",
+            "forced": true,
+            "hearingImpaired": false
+          }
+        ]
+      },
+      "originalFilePath": null,
+      "qualityCutoffNotMet": false,
+      "id": 81
+    },
+    "id": 8
+  },
+  {
+    "title": "Film Restauré",
+    "originalTitle": "Film Restauré",
+    "originalLanguage": {
+      "id": 2,
+      "name": "French"
+    },
+    "sortTitle": "film restauré",
+    "sizeOnDisk": 9800000000,
+    "status": "released",
+    "year": 1978,
+    "path": "/movies/Film Restauré (1978)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 91,
+    "monitored": true,
+    "runtime": 117,
+    "tmdbId": 900009,
+    "titleSlug": "900009",
+    "tags": [],
+    "added": "2025-01-01T00:00:00Z",
+    "movieFile": {
+      "movieId": 9,
+      "relativePath": "Film Restauré (1978).mkv",
+      "path": "/movies/Film Restauré (1978)/Film Restauré (1978).mkv",
+      "size": 9800000000,
+      "dateAdded": "2025-06-01T10:00:00Z",
+      "sceneName": "Film.Restaure.1978.FRENCH.1080p.BluRay.x264-GRPF",
+      "releaseGroup": "GRPF",
+      "edition": "",
+      "languages": [
+        {
+          "id": 2,
+          "name": "French"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 7,
+          "name": "Bluray-1080p",
+          "source": "bluray",
+          "resolution": 1080,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "customFormats": [],
+      "customFormatScore": 0,
+      "indexerFlags": 0,
+      "mediaInfo": {
+        "audioBitrate": 900000,
+        "audioChannels": 1,
+        "audioCodec": "FLAC",
+        "audioLanguages": "fra",
+        "audioStreamCount": 1,
+        "videoBitDepth": 8,
+        "videoBitrate": 10200000,
+        "videoCodec": "x264",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1480x1080",
+        "runTime": "1:57:20",
+        "scanType": "Progressive",
+        "subtitles": "fre",
+        "audioStreams": [
+          {
+            "language": "fra",
+            "codec": "FLAC",
+            "profile": "",
+            "bitrate": 900000,
+            "channels": 1,
+            "channelPositions": "",
+            "title": ""
+          }
+        ],
+        "subtitleStreams": [
+          {
+            "language": "fre",
+            "format": "subrip",
+            "title": "Forced",
+            "forced": true,
+            "hearingImpaired": false
+          }
+        ]
+      },
+      "originalFilePath": null,
+      "qualityCutoffNotMet": false,
+      "id": 91
+    },
+    "id": 9
+  }
+]
