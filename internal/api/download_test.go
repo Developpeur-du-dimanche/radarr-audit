@@ -13,10 +13,13 @@ import (
 )
 
 func post(h http.Handler, path, body string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest("POST", path, strings.NewReader(body))
 	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
+	h.ServeHTTP(w, newRequest("POST", path, body))
 	return w
+}
+
+func newRequest(method, path, body string) *http.Request {
+	return httptest.NewRequest(method, path, strings.NewReader(body))
 }
 
 func waitUntil(t *testing.T, what string, ok func() bool) {

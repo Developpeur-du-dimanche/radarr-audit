@@ -83,6 +83,7 @@ type Service struct {
 	revision int                 // grows with each visible change
 	queue    []radarr.QueueItem
 	queueAt  time.Time
+	batch    *Batch
 }
 
 // New starts the tracking of the actions left unfinished by the last run.

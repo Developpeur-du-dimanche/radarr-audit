@@ -62,7 +62,7 @@ func (r Report) Summary() *store.FileSummary {
 		out.Codec, out.Width, out.Height = audit.CodecName(m.VideoCodec), m.Width, m.Height
 	}
 	for _, f := range r.Audit.Findings {
-		if f.Status == audit.Triggered && f.Severity != audit.Info {
+		if f.Problem() && f.Severity != audit.Info {
 			out.Problems = append(out.Problems, audit.LabelOf(f.Rule))
 		}
 	}
@@ -76,6 +76,7 @@ func (r Report) CompareRelease(rel radarr.Release, settings audit.Settings) audi
 	var file *audit.File
 	if r.File != nil {
 		file = toAuditFile(*r.File)
+		file.Accepted = r.Accepted
 	}
 	var profile *audit.Profile
 	if r.Profile != nil {

@@ -46,6 +46,9 @@ var facets = map[string]func(scan.Report) []string{
 	"hdr":        fileFacet(dynamicRangeOf),
 	"group":      fileFacet(func(r scan.Report) string { return cmp.Or(r.File.ReleaseGroup, unknownValue) }),
 	"audio":      audioLanguages,
+	"accepted": fileFacet(func(r scan.Report) string {
+		return strconv.FormatBool(r.Accepted.All || len(r.Accepted.Rules) > 0)
+	}),
 }
 
 // filters adds to the facets the three filters the dashboard counts apart.
@@ -56,7 +59,7 @@ var filters = func() map[string]func(scan.Report) []string {
 	all["rule"] = func(r scan.Report) []string {
 		var out []string
 		for _, f := range r.Audit.Findings {
-			if f.Status == audit.Triggered {
+			if f.Problem() {
 				out = append(out, string(f.Rule))
 			}
 		}

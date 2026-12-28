@@ -72,10 +72,10 @@ func Evaluate(m Movie, f *File, p *Profile, s Settings) Result {
 			continue
 		}
 		finding := rule.Check(m, *f, p, s)
-		finding.Rule, finding.Severity = rule.ID, severity
+		finding.Rule, finding.Severity, finding.Accepted = rule.ID, severity, f.Accepted.covers(rule.ID)
 		res.Findings = append(res.Findings, finding)
 	}
-	res.Verdict = verdict(res.Findings, f.Media != nil)
+	res.Verdict = verdict(res.Findings, f.Media != nil || f.Accepted.All)
 	return res
 }
 
@@ -85,6 +85,7 @@ func verdict(findings []Finding, analysed bool) Verdict {
 	unsure := !analysed
 	for _, f := range findings {
 		switch {
+		case f.Accepted:
 		case f.Status == Triggered && f.Severity == Critical:
 			critical = true
 		case f.Status == Triggered && f.Severity == Warning:

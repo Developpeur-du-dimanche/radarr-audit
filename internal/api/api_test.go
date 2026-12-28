@@ -11,11 +11,11 @@ import (
 	"testing/fstest"
 	"time"
 
-	"radarr-audit/internal/audit"
 	"radarr-audit/internal/download"
 	"radarr-audit/internal/radarr"
 	"radarr-audit/internal/radarrtest"
 	"radarr-audit/internal/scan"
+	"radarr-audit/internal/settings"
 	"radarr-audit/internal/store"
 )
 
@@ -51,11 +51,15 @@ func newHandlerWithFake(t *testing.T, user, password string) (http.Handler, *rad
 	client := radarr.New(base, radarrtest.APIKey)
 	scanner := scan.New(client, st, srv.URL, log)
 	t.Cleanup(scanner.Close)
-	analyzer := scan.NewAnalyzer(st, audit.DefaultSettings())
+	prefs, err := settings.Open(context.Background(), st, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	analyzer := scan.NewAnalyzer(st, prefs.Current().Audit)
 	downloads := download.New(client, st, analyzer, scanner, log)
 	t.Cleanup(downloads.Close)
 	return New(Options{Store: st, Scanner: scanner, Log: log, Web: testFrontend,
-		Analyzer: analyzer, Downloads: downloads, RadarrPublicURL: base, AuthUser: user, AuthPassword: password}), fake
+		Analyzer: analyzer, Downloads: downloads, Settings: prefs, RadarrPublicURL: base, AuthUser: user, AuthPassword: password}), fake
 }
 
 func request(h http.Handler, method, path string, edit func(*http.Request)) *httptest.ResponseRecorder {
